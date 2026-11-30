@@ -82,20 +82,33 @@ def coordination(posts: pd.DataFrame, tau_s: int = 600, r: int = 2, max_actors: 
 
 
 def post_embeddings(posts: pd.DataFrame, cache: Path) -> np.ndarray:
-    if cache.exists():
-        e = np.load(cache)
-        if len(e) == len(posts):
-            return e
-    from .textdup import E5, preprocess
+    """Plongement e5 du texte du post + du texte lu dans ses médias (écran, voix).
+    Cache reconnu par une EMPREINTE du contenu exact (identifiants + textes) : la moindre différence
+    (nouveau post, nouveau texte lu) force le recalcul (avant : seul le NOMBRE de posts était comparé)."""
+    import hashlib
     full = (posts["text"].fillna("") + " " + posts.get("media_text", pd.Series("", index=posts.index)).fillna(""))
+    h = hashlib.sha256("\x1f".join(posts["post_id"].astype(str) + "\x1e" + full).encode("utf-8")).hexdigest()
+    key = cache.with_suffix(".empreinte")
+    if cache.exists() and key.exists() and key.read_text(encoding="utf-8") == h:
+        return np.load(cache)
+    from .textdup import E5, preprocess
     e = E5()([preprocess(t) or "vide" for t in full])
     np.save(cache, e.astype(np.float32))
+    key.write_text(h, encoding="utf-8")
     return e
+
+
+def with_media_text(posts: pd.DataFrame, media: pd.DataFrame, ocr: str | Path, audio: str | Path) -> pd.DataFrame:
+    """Ajoute aux posts du modèle unifié le texte lu dans leurs médias (même fonction que le pipeline)."""
+    from .media.features import attach, load_features
+    out = attach(posts.assign(uri=posts["post_id"]), media, load_features(ocr, audio))
+    return out.drop(columns=["uri"])
 
 
 def build(store: str = "data/store", comptes_csv: str = "sorties/sortie_ref_v2/comptes.csv",
           signature: str = "signatures/matriochka_v3.yaml", vision: str = "data/vision",
-          textdup: str = "data/textdup", iocs: str = "signatures/storm1516_iocs.yaml", out: Path = OUT):
+          textdup: str = "data/textdup", iocs: str = "signatures/storm1516_iocs.yaml", out: Path = OUT,
+          ocr: str = "data/media_ocr.jsonl", audio: str = "data/media_audio.jsonl"):
     import torch
     from torch_geometric.data import HeteroData
     import torch_geometric.transforms as T
@@ -103,6 +116,7 @@ def build(store: str = "data/store", comptes_csv: str = "sorties/sortie_ref_v2/c
     out.mkdir(parents=True, exist_ok=True)
     st = Path(store)
     acc, posts, media, edges = (pd.read_parquet(st / f"{t}.parquet") for t in ("accounts", "posts", "media", "edges"))
+    posts = with_media_text(posts, media, ocr, audio)
     scored = pd.read_csv(comptes_csv)
     aidx = {a: i for i, a in enumerate(acc["account_id"])}
     pidx = {p: i for i, p in enumerate(posts["post_id"])}
