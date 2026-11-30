@@ -57,12 +57,16 @@ def export(part: float = 1.0, max_mo: float = 250, platform: str = "telegram") -
         old.unlink()
     todo = remaining_videos(platform)
     chosen = todo[len(todo) - int(round(len(todo) * part)):]
-    corr, n_sans_son, octets, k = {}, 0, 0, 1
+    corr, n_sans_son, n_illisibles, octets, k = {}, 0, 0, 0, 1
     z = zipfile.ZipFile(CLOUD / f"kit_voix_{k}.zip", "w", compression=zipfile.ZIP_STORED)
     size = 0
     for i, r in enumerate(chosen):
         anon = f"a{i:05d}"
-        audio = decode_audio(r["path"])
+        try:
+            audio = decode_audio(r["path"])
+        except Exception:                # fichier abîmé : la passe locale le notera en erreur, comme d'habitude
+            n_illisibles += 1
+            continue
         if audio is None or len(audio) < 1600:
             n_sans_son += 1          # la passe locale s'en charge (pas de son : réponse immédiate)
             continue
@@ -81,6 +85,7 @@ def export(part: float = 1.0, max_mo: float = 250, platform: str = "telegram") -
     CONFIES.write_text("\n".join(corr.values()) + "\n", encoding="utf-8")
     write_notebook(CLOUD / "transcription_cloud.ipynb")
     return {"plateforme": platform, "videos_restantes": len(todo), "confiees_au_cloud": len(corr), "sans_son": n_sans_son,
+            "illisibles": n_illisibles,
             "restent_en_local": len(todo) - len(chosen), "morceaux": k, "total_mo": round(octets / 1e6, 1)}
 
 
