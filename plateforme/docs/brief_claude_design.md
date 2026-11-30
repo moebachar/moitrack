@@ -43,17 +43,23 @@ chaque compte signalé **la liste des raisons, chacune avec sa preuve et sa sour
 Utilisateurs : **analystes** (trient et décident), **superviseur** (répartit le travail), **lecteur** (consulte,
 ex. un partenaire ou un jury). Interface **en français**, sur ordinateur de bureau.
 
-## 4. Les écrans (6 pages + la fiche compte)
+## 4. Les écrans (6 pages + la fiche compte) — v3
 
-Navigation : une barre latérale simple avec 6 entrées. En haut : une recherche, un filtre de plateforme
-(Toutes / X / Telegram / Bluesky / Tumblr), le profil connecté. Rien d'autre.
+Navigation : **pas de barre latérale**. Une **barre de navigation horizontale en haut**, comme LinkedIn ou les
+sites publics : logo à gauche, les 6 pages au centre (Accueil · Alertes · Opérations · Réseau · Preuves · IA),
+à droite la recherche, le filtre de plateforme (Toutes / X / Telegram / Bluesky / Tumblr) et le profil. Le
+contenu occupe toute la largeur sous la barre.
 
 Pour chaque écran : **ce qu'on voit tout de suite** / **ce qui s'ouvre au clic**.
 
-### Accueil (vue d'ensemble)
-- Tout de suite : 3 ou 4 chiffres (alertes à traiter, alertes à moi, opérations actives cette semaine) ; une
-  courbe simple de l'activité récente ; la liste des 5 dernières alertes.
-- Au clic : chaque chiffre ouvre la liste correspondante.
+### Accueil (tableau de bord riche, mais rangé)
+- Une grille de cartes régulière, chaque carte = **un message** et un type de graphique adapté :
+  chiffres clés (alertes à traiter, à moi, comptes liés, opérations actives) ; courbe de l'activité par jour ;
+  barres par plateforme ; anneau des statuts d'alerte ; calendrier de chaleur des publications suspectes ;
+  classement des médias les plus imités ; frise des opérations récentes ; 5 dernières alertes.
+- Riche ne veut pas dire chargé : beaucoup d'air entre les cartes, une seule couleur d'accent déclinée,
+  titres de cartes courts, pas de légende inutile.
+- Au clic : chaque carte ouvre la liste ou la page correspondante.
 
 ### Alertes (la page la plus utilisée)
 - Tout de suite : une **liste de travail** façon ClickUp / Wrike, 6 colonnes au plus : compte, plateforme, raison
@@ -68,22 +74,29 @@ Pour chaque écran : **ce qu'on voit tout de suite** / **ce qui s'ouvre au clic*
 - Sections repliées par défaut : publications, médias, comptes liés, détails techniques (scores des méthodes).
 - Avis de l'analyste : 4 choix simples (Bot de la campagne · Humain · Autre faux compte · Je ne sais pas) + commentaire.
 
-### Opérations
-- Tout de suite : une liste de cartes simples (nom de l'opération, date, cible, nombre de comptes liés).
-- Au clic : une page d'opération lisible comme un article : le récit, les médias imités, les comptes liés.
+### Opérations (simplifiée)
+- Tout de suite : des cartes (nom, date, cible, nombre de comptes liés). Rien de plus.
+- Au clic : une page courte, lisible comme un article : le récit en 3 lignes, les médias imités, les comptes liés.
 
-### Réseau
-- Tout de suite : le graphe des comptes liés, épuré (peu de couleurs, légende courte).
-- Au clic sur un point : un petit panneau avec le compte et un lien vers sa fiche.
+### Réseau (simplifiée)
+- Tout de suite : le graphe seul, épuré, avec une légende de 3 éléments au plus.
+- Au clic sur un point : un petit panneau avec le compte et « ouvrir la fiche ».
 
-### Preuves
-- Tout de suite : une galerie d'images (médias signalés), filtrable.
-- Au clic : l'image en grand, qui l'a publiée, où d'autre on la retrouve. Un onglet « Rechercher une image ».
+### Preuves (simplifiée)
+- Tout de suite : une galerie d'images, un seul filtre (plateforme).
+- Au clic : l'image en grand et les comptes qui l'ont publiée.
 
-### Fiabilité
-- Tout de suite : une phrase et 2 ou 3 chiffres qui disent honnêtement ce que vaut l'outil (ex. « sur 100 comptes
-  proposés en premier, 1 seul humain vérifié »).
-- Au clic : le détail des règles et des vérifications.
+### IA (nouvelle page)
+L'IA de l'outil tourne en local (rien ne sort de la machine). La page sert à :
+- **poser une question** en français sur les données (ex. « Quels comptes ont publié cette vidéo ? »,
+  « Résume l'opération du 26 novembre ») ; chaque réponse **cite ses sources** (liens vers les posts et les
+  fiches) ;
+- **lire des synthèses prêtes** : résumé de la semaine, explication d'un groupe de comptes, récit d'une vidéo
+  (qui est accusé, de quoi, quel média est imité).
+- Mention discrète et constante : « Suggestion de l'IA, à vérifier ». Design sobre comme le reste : pas
+  d'étincelles, pas de dégradés, pas d'avatar de robot.
+
+La page « Fiabilité » est supprimée.
 
 ## 5. Exemples de contenus (pour des maquettes crédibles, pseudos inventés)
 
@@ -106,6 +119,7 @@ portée par la couleur seule.
 1. Le système de design en une page : couleurs (claires), typographie, espacements, composants de base (ligne de
    liste, badge de statut, badge de plateforme, carte « raison + preuve + source », panneau latéral).
 2. La **fiche compte** et la page **Alertes** d'abord, puis les autres pages.
-3. Un prototype navigable : Accueil → Alertes → fiche compte → donner son avis.
+3. Un prototype navigable : Accueil → Alertes → fiche compte → donner son avis ; Accueil → IA (une question,
+   une réponse sourcée).
 
 Le test de réussite : quelqu'un qui découvre l'outil comprend en 30 secondes **ce qu'il voit et quoi faire**.
