@@ -141,8 +141,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--store", default="data/store")
     ap.add_argument("--out", default="data/textdup")
+    ap.add_argument("--ocr", default="data/media_ocr.jsonl")
+    ap.add_argument("--audio", default="data/media_audio.jsonl")
     a = ap.parse_args()
+    from .media.features import store_posts_with_media_text
     posts = pd.read_parquet(Path(a.store) / "posts.parquet")[["post_id", "account_id", "text", "lang"]]
+    media = pd.read_parquet(Path(a.store) / "media.parquet")
+    posts = store_posts_with_media_text(posts, media, a.ocr, a.audio)   # texte du post ET de ses médias
+    print(f"posts : {len(posts)} ; avec texte lu dans un média : {int(posts['media_text'].notna().sum())}")
     pairs, groups = run(posts)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

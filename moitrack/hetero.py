@@ -100,9 +100,8 @@ def post_embeddings(posts: pd.DataFrame, cache: Path) -> np.ndarray:
 
 def with_media_text(posts: pd.DataFrame, media: pd.DataFrame, ocr: str | Path, audio: str | Path) -> pd.DataFrame:
     """Ajoute aux posts du modèle unifié le texte lu dans leurs médias (même fonction que le pipeline)."""
-    from .media.features import attach, load_features
-    out = attach(posts.assign(uri=posts["post_id"]), media, load_features(ocr, audio))
-    return out.drop(columns=["uri"])
+    from .media.features import store_posts_with_media_text
+    return store_posts_with_media_text(posts, media, ocr, audio)
 
 
 def build(store: str = "data/store", comptes_csv: str = "sorties/sortie_ref_v2/comptes.csv",

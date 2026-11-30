@@ -61,6 +61,16 @@ def attach(posts: pd.DataFrame, media: pd.DataFrame, feats: pd.DataFrame) -> pd.
     return out
 
 
+def store_posts_with_media_text(posts: pd.DataFrame, media: pd.DataFrame,
+                                 ocr: str | Path = "data/media_ocr.jsonl",
+                                 audio: str | Path = "data/media_audio.jsonl") -> pd.DataFrame:
+    """Posts du MODÈLE UNIFIÉ (colonne post_id) + texte lu dans leurs médias (écran, voix), même ordre.
+    À utiliser partout où l'on lit data/store/posts.parquet : cette table n'a pas de media_text (bug du
+    30 nov. : le GNN et « même texte » ne voyaient pas le contenu des vidéos)."""
+    out = attach(posts.assign(uri=posts["post_id"]), media, load_features(ocr, audio))
+    return out.drop(columns=["uri"])
+
+
 def coverage(media: pd.DataFrame, feats: pd.DataFrame, manifest: dict | None = None) -> dict:
     """KPI : part des médias téléchargés, lus, avec texte ; voix transcrites ; médias disparus."""
     u = media.drop_duplicates("media_id")

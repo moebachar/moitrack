@@ -17,6 +17,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -120,6 +121,22 @@ def _first_target(mentions, targets: set) -> str | None:
     return None
 
 
+def max_targets_in_window(times: pd.Series, targets: pd.Series, window: pd.Timedelta) -> int:
+    """Plus grand nombre de cibles DIFFÉRENTES visées dans une fenêtre [t, t + window], t = chaque post.
+    Même résultat que de filtrer le tableau pour chaque post, mais par recherche dichotomique (temps trié)."""
+    t = times.to_numpy(dtype="datetime64[ns]")       # heure UTC, sans fuseau
+    ok = ~np.isnat(t)                                # un post sans date n'entre dans aucune fenêtre (comme avant)
+    t, tg = t[ok], targets.to_numpy(dtype=object)[ok]
+    order = np.argsort(t, kind="stable")
+    t, tg = t[order], tg[order]
+    lo = np.searchsorted(t, t, side="left")
+    hi = np.searchsorted(t, t + np.timedelta64(window), side="right")
+    best = 0
+    for a, b in zip(lo, hi):
+        best = max(best, len({x for x in tg[a:b] if not pd.isna(x)}))
+    return best
+
+
 def detect(posts: pd.DataFrame, accounts: pd.DataFrame, sig: Signature) -> Result:
     P = sig.params
     targets = set(accounts.loc[accounts["is_target"].fillna(False).astype(bool), "did"])
@@ -198,11 +215,28 @@ def detect(posts: pd.DataFrame, accounts: pd.DataFrame, sig: Signature) -> Resul
     # --- Règles par compte ---
     rows, evidence = [], {}
     actors = set(posts["author_did"].dropna()) - targets
+    # posts qui contiennent un média, calculés UNE fois (avant : tous les posts étaient reparcourus pour chaque
+    # compte qui cite, ce qui rendait la détection proportionnelle au carré de la taille des données)
+    media_uris = set(posts.loc[posts["embed_type"].str.contains("|".join(MEDIA), na=False), "uri"])
     # posts rangés par auteur UNE fois (sinon on reparcourt tous les posts pour chaque compte)
     posts = posts.sort_values("created_at")
+    # Pour la boucle : seulement les colonnes utiles, texte en objets Python. Chaque filtre par compte recopie
+    # toutes les colonnes ; avec ~30 colonnes au format Arrow, ce coût fixe dominait (profil du 30 nov.).
+    # Résultats vérifiés IDENTIQUES (comptes, scores, preuves, opérations) avant / après.
+    loop_cols = [c for c in ("author_did", "author_handle", "created_at", "uri", "embed_type", "reply_parent_uri",
+                             "mentions", "views", "role", "quote_uri", "quote_author", "text", "video_text",
+                             "logo_media", "groupe_texte", "video_cluster", "target", "langs") if c in posts]
+
+    def _light(df: pd.DataFrame) -> pd.DataFrame:
+        d = df[loop_cols].copy()
+        for c in d.columns:
+            if pd.api.types.is_string_dtype(d[c]) and not pd.api.types.is_object_dtype(d[c]):
+                d[c] = d[c].astype(object)
+        return d
+    posts = _light(posts)
     by_author = dict(tuple(posts.groupby("author_did", sort=False)))
-    tt_by_author = dict(tuple(to_target.sort_values("created_at").groupby("author_did", sort=False)))
-    empty_tt = to_target.iloc[0:0]
+    tt_by_author = dict(tuple(_light(to_target).sort_values("created_at").groupby("author_did", sort=False)))
+    empty_tt = _light(to_target.iloc[0:0])
     for did in actors:
         fired = []
         own = by_author[did]
@@ -230,9 +264,8 @@ def detect(posts: pd.DataFrame, accounts: pd.DataFrame, sig: Signature) -> Resul
         if len(q):
             fired.append(("cite_un_semeur", f"{len(q)} réponse(s) citant le post d'un autre compte"))
         if len(mine):
-            w = pd.Timedelta(hours=P["fenetre_multi_cibles_heures"])
-            n_max = max(mine[(mine["created_at"] >= t) & (mine["created_at"] <= t + w)]["target"].nunique()
-                        for t in mine["created_at"])
+            n_max = max_targets_in_window(mine["created_at"], mine["target"],
+                                          pd.Timedelta(hours=P["fenetre_multi_cibles_heures"]))
             if n_max >= P["multi_cibles_min"]:
                 fired.append(("multi_cibles", f"{n_max} cibles différentes en {P['fenetre_multi_cibles_heures']} h"))
             gaps = mine["created_at"].diff().dt.total_seconds().dropna()
@@ -260,7 +293,7 @@ def detect(posts: pd.DataFrame, accounts: pd.DataFrame, sig: Signature) -> Resul
                                                   f"dans {pm['uri'].iloc[0]}"))
         seeded_media = (did in seeders and own[own["uri"].isin(ops_df["seed_uri"])]["embed_type"]
                         .str.contains("|".join(MEDIA)).any()) or len(massive)
-        if len(q) and posts[posts["uri"].isin(q["quote_uri"])]["embed_type"].str.contains("|".join(MEDIA)).any():
+        if len(q) and q["quote_uri"].isin(media_uris).any():
             fired.append(("semeur_media", "le post cité contient une vidéo ou une image"))
         elif seeded_media:
             fired.append(("semeur_media", "son post semé contient une vidéo ou une image"))
