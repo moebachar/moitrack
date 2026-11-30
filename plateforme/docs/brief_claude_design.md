@@ -113,8 +113,8 @@ Ton : transparent, presque scientifique ; c'est ce qui donne confiance.
 
 ## 6. Contraintes de réalisation (pour que ton design soit construit fidèlement)
 
-- Code cible : **React + TypeScript, Tailwind CSS, composants shadcn/ui** ; graphiques **Apache ECharts** ;
-  graphe **Sigma.js**. Si tu livres du code, reste dans cet univers.
+- Code cible : **React + TypeScript, Tailwind CSS, composants shadcn/ui** ; graphiques **shadcn/ui Charts**
+  (Recharts) ; graphe de réseau **Sigma.js** (WebGL). Si tu livres du code, reste dans cet univers.
 - Densité d'information élevée mais lisible ; états à prévoir : chargement, vide, erreur, « aucune preuve ».
 - Accessibilité : contrastes suffisants, l'information ne passe jamais par la seule couleur (statuts, plateformes).
 - Clair et/ou sombre : à toi de choisir ; si tu fais les deux, dis lequel est l'expérience principale.
