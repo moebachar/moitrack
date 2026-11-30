@@ -1,0 +1,48 @@
+# ---------- SECRETS : ne JAMAIS publier ----------
+config/acces.local
+config/*.session
+*.session
+data/x_accounts.db
+.claude/settings.local.json
+
+# ---------- Environnement ----------
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+
+# ---------- Données collectées (plusieurs Go, données personnelles) et outils lourds ----------
+# On garde seulement les petits fichiers de résultats lus par le tableau de bord et les listes publiques d'entrée.
+data/*
+!data/externe/
+data/externe/*
+!data/externe/checkfirst_channels.txt
+!data/externe/disarm_fr.csv
+!data/store/
+data/store/*
+!data/store/kpi.json
+!data/graph/
+data/graph/*
+!data/graph/evaluation_gnn.md
+!data/graph/kpi.json
+!data/llm/
+data/llm/*
+!data/llm/evaluation.json
+!data/vision/
+data/vision/*
+!data/vision/banc_doublons.json
+tools/
+
+# ---------- Sorties des passages (régénérables) ----------
+sorties/*
+!sorties/sortie_ref_v2/
+sorties/sortie_ref_v2/*
+!sorties/sortie_ref_v2/evaluation.json
+!sorties/sortie_ref_v2/evaluation.md
+runs/*
+!runs/reference_29nov/
+TABLEAU_DE_BORD.md
+
+# ---------- Documents de tiers (droits d'auteur) : liens dans docs/ressources_hackathon.md ----------
+docs/*.pdf

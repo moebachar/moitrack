@@ -1,0 +1,36 @@
+requests>=2.31
+pandas>=2.1
+PyYAML>=6.0
+jinja2>=3.1
+pytest>=8.0
+twscrape>=0.21          # collecte X (moitrack/collect_x.py, snowball.py)
+
+# Analyse, graphe, IA
+networkx>=3.3
+scikit-learn>=1.5
+scipy>=1.13
+pyarrow>=16             # tables Parquet du modèle unifié (moitrack/schema.py)
+
+# Images et vidéos
+opencv-python-headless>=4.10
+ImageHash>=4.3
+pillow>=10
+rapidocr==3.10.0        # OCR PP-OCRv5 « latin » (accents, mots séparés)
+scenedetect>=0.6
+
+# Voix
+faster-whisper==1.2.1   # transcription large-v3 ; l'audio est décodé par PyAV (moitrack/media/extract.py)
+av>=14
+
+# --- Carte graphique NVIDIA GTX 1080 (architecture Pascal, sm_61) : versions IMPOSÉES ---
+# onnxruntime-gpu ≥ 1.22 exige CUDA 13 (sans Pascal) ou des appels cuDNN que Pascal ne gère plus ;
+# cuDNN ≥ 9.2x échoue aussi sur Pascal. Combinaison vérifiée le 30 nov. 2026 :
+# OCR 0,14 s / image sur GPU (0,84 s sur processeur), résultats identiques ; Whisper sur GPU OK.
+# Ne PAS installer le paquet « onnxruntime » (processeur) en plus : il écrase la version GPU.
+onnxruntime-gpu==1.19.2
+nvidia-cudnn-cu12==9.1.0.70
+nvidia-cublas-cu12
+nvidia-cuda-runtime-cu12
+nvidia-cufft-cu12
+nvidia-curand-cu12
+streamlit==1.67.0  # tableau de bord local (moitrack/dashboard.py)

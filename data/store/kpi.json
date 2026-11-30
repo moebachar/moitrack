@@ -1,0 +1,40 @@
+{
+  "lignes": {
+    "accounts": 49248,
+    "posts": 75369,
+    "media": 25279,
+    "media_features": 0,
+    "edges": 179470,
+    "narratives": 0
+  },
+  "plateformes_posts": {
+    "x": 67381,
+    "telegram": 7958,
+    "bluesky": 30
+  },
+  "doublons": {
+    "accounts": 0,
+    "posts": 0
+  },
+  "posts_sans_auteur_connu": 0,
+  "posts_sans_date": 0,
+  "posts_avec_media": 21457,
+  "media_par_type": {
+    "photo": 17368,
+    "video": 6208,
+    "gif": 1703
+  },
+  "media_uniques": 25143,
+  "media_sans_adresse": 0,
+  "media_rattaches_a_un_post_connu": 1.0,
+  "liens_par_type": {
+    "publie": 75369,
+    "repond_a": 60830,
+    "contient_media": 25279,
+    "lien_vers": 8180,
+    "tague": 5673,
+    "cite": 4139
+  },
+  "reponses_citations_vers_post_collecte": 0.944,
+  "extremites_de_liens_connues": 0.969
+}

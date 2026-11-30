@@ -1,0 +1,2 @@
+# Un handle Bluesky par ligne (sans @). Vérifie chaque handle sur https://bsky.app avant de l'ajouter.
+# Exemple de format : nom-du-media.bsky.social

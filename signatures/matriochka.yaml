@@ -1,0 +1,188 @@
+# Signature du mode opératoire Matriochka (alias Storm-1679, Overload)
+# Source principale : VIGINUM, « Matriochka – Une campagne prorusse ciblant les médias
+# et la communauté des fact-checkers », rapport technique, juin 2024.
+# Compléments : The Insider / Antibot4Navalny (migration vers Bluesky), ISD (X, Bluesky, TikTok).
+#
+# Chaque règle = une intuition d'analyste traduite en test programmable.
+# "poids" = importance relative (à ajuster avec les retours de l'analyste).
+# "source" = d'où vient la règle, pour que chaque alerte soit justifiable.
+
+moi: Matriochka
+version: 2   # v1 conservée dans signatures/matriochka_v1.yaml pour comparaison
+description: >
+  Faux contenus (faux reportages vidéo aux couleurs de médias, fausses captures, faux graffitis)
+  publiés par des comptes « semeurs », puis cités par des comptes « citeurs » dans les réponses
+  aux posts de médias et de fact-checkers, avec une demande de vérification.
+
+parametres:
+  age_compte_max_jours: 30          # VIGINUM : comptes créés peu avant les opérations
+  abonnes_max: 5                    # VIGINUM : pas ou peu d'abonnés / d'abonnements
+  abonnements_max: 5
+  texte_court_max_caracteres: 80    # VIGINUM : les citeurs ajoutent un texte court, un emoji ou juste une mention
+  multi_cibles_min: 3               # un même compte répond à plusieurs cibles différentes
+  fenetre_multi_cibles_heures: 24
+  rafale_intervalle_median_s: 180   # VIGINUM : ~45 s en moyenne entre deux citations (marge large)
+  delai_semeur_citeur_min_min: 5    # VIGINUM : citeurs démarrent ~30–45 min après les semeurs
+  delai_semeur_citeur_max_min: 240
+  operation_min_citeurs: 2          # VIGINUM : 2 à 3 citeurs par opération en général
+  # --- ajouts 2026 (voir verite_terrain/premiers_cas_reels_nov2026.md) ---
+  fenetre_recente_jours: 30         # « activité récente » = 30 derniers jours d'activité du compte
+  reveil_inactivite_jours: 90       # silence minimal avant le réveil
+  tags_min: 5                       # nombre de comptes tagués dans un seul post
+  vues_min: 20000                   # Antibot4Navalny : portée organique typique < 1 000 vues
+  vues_ratio_min: 100               # vues / abonnés
+  gros_compte_abonnes: 10000        # au-delà : média établi, le logo dans sa vidéo est normal
+  # Score : chaque signe trouvé ajoute de la suspicion (poids 1 → 10 %, 2 → 20 %, 3 → 30 %),
+  # combinés comme des indices indépendants : score = 1 − Π(1 − poids/10). Ajouter un signe ne fait
+  # jamais baisser le score d'un compte. Poids fixés à la main (prototype) : à apprendre ensuite.
+  seuil_alerte: 0.5
+  # v2 (27 nov. 2026) : une alerte exige au moins UN de ces signes, propres au mode opératoire (liés à un
+  # élément documenté de la campagne), OU d'être citeur dans une opération détectée (VIGINUM 2024 §2.1). Les signes généraux (profil vide, texte court, cite une vidéo…)
+  # comptent dans le score mais ne suffisent plus seuls. Raison : vérification à l'aveugle du lot 1
+  # (verite_terrain/premiers_cas_reels_nov2026.md §7) : ces signes généraux touchaient autant de vrais
+  # militants que de bots. À VALIDER sur un nouveau lot à l'aveugle (lot 2), pas sur le lot 1.
+  signes_forts: [semeur_d_operation, change_de_role, reveil_brutal, tague_en_masse, vues_anormales,
+                 amplifie_un_signale, recit_connu, video_aux_couleurs_d_un_media, meme_video]
+
+regles:
+  # --- Compte ---
+  - id: compte_recent
+    famille: compte
+    poids: 2
+    libelle: "Compte créé peu avant son activité"
+    source: "VIGINUM 2024 §2 : comptes créés peu avant les opérations"
+  - id: sans_bio
+    famille: compte
+    poids: 1
+    libelle: "Aucune biographie"
+    source: "VIGINUM 2024 : pas de bio, pas de localisation"
+  - id: sans_abonnes
+    famille: compte
+    poids: 1
+    libelle: "Pas ou très peu d'abonnés"
+    source: "VIGINUM 2024 : aucun abonné ni abonnement"
+  - id: sans_abonnements
+    famille: compte
+    poids: 1
+    libelle: "Pas ou très peu d'abonnements"
+    source: "VIGINUM 2024 : aucun abonné ni abonnement"
+  # --- Comportement ---
+  - id: cite_un_semeur
+    famille: comportement
+    poids: 3
+    libelle: "Répond à une cible en citant le post d'un autre compte"
+    source: "VIGINUM 2024 §2.1 : les citeurs partagent le post d'un semeur en réponse à la cible"
+  - id: semeur_d_operation
+    famille: comportement
+    poids: 3
+    libelle: "Son post est cité par plusieurs comptes en réponse aux cibles"
+    source: "VIGINUM 2024 §2.1 : 2 à 3 semeurs publient le faux contenu, ensuite cité par les citeurs"
+  - id: multi_cibles
+    famille: comportement
+    poids: 2
+    libelle: "Répond à plusieurs cibles différentes en peu de temps"
+    source: "VIGINUM 2024 : 50 à 150 cibles par opération"
+  - id: rafale
+    famille: comportement
+    poids: 2
+    libelle: "Réponses en rafale (intervalle médian court)"
+    source: "VIGINUM 2024 : ~45 s en moyenne entre deux citations"
+  - id: change_de_role
+    famille: comportement
+    poids: 2
+    libelle: "Est semeur dans une opération et citeur dans une autre"
+    source: "VIGINUM 2024 : un citeur devient presque toujours semeur plus tard, et inversement"
+  # --- Contenu et cibles ---
+  - id: semeur_media
+    famille: contenu
+    poids: 1
+    libelle: "Le post cité contient une vidéo ou une image"
+    source: "VIGINUM 2024 §1 : faux reportages vidéo, fausses captures, faux graffitis"
+  - id: demande_verification
+    famille: contenu
+    poids: 2
+    libelle: "Demande explicite de vérification (« c'est vrai ? »)"
+    source: "The Insider / Antibot4Navalny : « Do you think that's true? », « You can confirm or deny… »"
+    motifs:   # expressions régulières, insensibles à la casse
+      - "c'?est (vrai|réel)"
+      - "est-ce (vrai|réel)"
+      - "vous pouvez (confirmer|vérifier|infirmer)"
+      - "pouvez-vous (confirmer|vérifier)"
+      - "is (this|it|that) (true|real)"
+      - "(do|can) you (think|confirm|check|verify|deny)"
+      - "fact.?check"
+      - "stimmt das"
+      - "ist das wahr"
+      - "(è|e') vero"
+      - "это правда"
+      - "peux-tu (vérifier|confirmer)"       # observé le 25 nov. 2026 (demande adressée à Grok)
+      - "grok.{0,60}(vrai|true|vérifi|verif|confirm)"
+  - id: texte_court
+    famille: contenu
+    poids: 1
+    libelle: "Texte ajouté très court (mention, emoji)"
+    source: "VIGINUM 2024 : texte court, emoji ou simple mention de la cible"
+  - id: tague_des_cibles
+    famille: contenu
+    poids: 1
+    libelle: "Mentionne une ou plusieurs cibles"
+    source: "VIGINUM 2024 : les citeurs taguent médias, fact-checkers, personnalités"
+  # --- Ajouts 2026 : tirés de cas réels (verite_terrain/premiers_cas_reels_nov2026.md) ---
+  - id: reveil_brutal
+    famille: compte
+    poids: 2
+    libelle: "Compte endormi qui se réveille dans une autre langue"
+    source: "Antibot4Navalny, avril 2026 : comptes compromis ; observé sur @AbdoPeace9 (désigné le 25 nov. 2026) et @KabilashChoudh1 (VIGINUM 2024)"
+  - id: tague_en_masse
+    famille: comportement
+    poids: 2
+    libelle: "Tague beaucoup de comptes dans un post avec média"
+    source: "VIGINUM 2024 : les citeurs taguent médias et fact-checkers ; 2026 : le post semeur tague directement 10 comptes (@AbdoPeace9, 25 nov. 2026)"
+  - id: vues_anormales
+    famille: comportement
+    poids: 2
+    libelle: "Vues sans rapport avec le nombre d'abonnés"
+    source: "Antibot4Navalny : portée organique « typiquement sous 1K vues » (24 nov. 2026) ; gonflement des vues (oct. 2026)"
+  - id: amplifie_un_signale
+    famille: comportement
+    poids: 3
+    libelle: "Répond à ou cite un post déjà signalé par une source"
+    source: "VIGINUM 2024 §2.1 : les citeurs poussent le post du semeur ; 25 nov. 2026 : compte créé le jour même répondant sous le post désigné par Antibot4Navalny"
+  - id: recit_connu
+    famille: contenu
+    poids: 3
+    libelle: "Reprend la phrase-type d'une opération documentée"
+    source: "Antibot4Navalny, 23 et 25 nov. 2026 : 19 vidéos sur 22 reprennent « cette affaire nuit à la réputation de Raphaël Glucksmann, car X fait partie de son équipe »"
+    motifs:
+      - "nuit (gravement )?à la réputation de (raphaël |raphael )?glucksmann"
+      - "discrédit sur la réputation de (raphaël |raphael )?glucksmann"
+      - "(membre|membres) de (l'|l’)?équipe de campagne (présidentielle )?de (raphaël |raphael )?glucksmann"
+      - "fait partie de son équipe( de campagne)?"
+      - "member of (raphaël |raphael )?glucksmann(['’]s)? (presidential )?campaign"
+      - "(damages?|negative impact on) (raphaël |raphael )?glucksmann(['’]s)? reputation"
+
+  - id: video_aux_couleurs_d_un_media
+    famille: contenu
+    poids: 2
+    libelle: "Vidéo aux couleurs d'un média, publiée par un petit compte"
+    source: "VIGINUM 2024 §1 : faux reportages vidéo aux couleurs de médias ; captures Antibot4Navalny 23 et 25 nov. 2026 (logos BFM, Le Monde, France 24, 20 Minutes…)"
+    motifs:   # noms de médias lus par l'OCR dans la vidéo (orthographes approximatives de l'OCR incluses)
+      - '\b(bfm ?tv|bfm|cnews|le monde|liberation|france ?24|rfi|tf1 ?info|tv5 ?monde|le parisien|20 ?min(utes)?|2min|le figaro|les echos|mediapart|bbc|euronews|franceinfo|france ?info)\b'
+  - id: meme_video
+    famille: comportement
+    poids: 2
+    libelle: "Publie la même vidéo que d'autres comptes"
+    source: "VIGINUM 2024 §2.1 : 2 à 3 semeurs publient le même faux contenu ; empreinte visuelle calculée par moitrack/video.py"
+
+evolutions_2026:   # d'après le fil public d'Antibot4Navalny (voir verite_terrain/)
+  - "Avril 2026 : utilise des comptes COMPROMIS (parfois piratés quelques jours avant) → la règle compte_recent devient moins fiable ; poids à revoir."
+  - "Avril 2026 : reprise de l'activité sur Bluesky (10 avril)."
+  - "Nov. 2026 : recentrage sur Tumblr pour certaines campagnes ; comptes nommés « Sans titre », pseudos générés."
+  - "Juin 2026 : courriels aux fact-checkers usurpant l'identité d'Antibot4Navalny."
+  - "Oct. 2026 : gonflement artificiel des vues et de l'engagement."
+  - "Août–nov. 2026 : campagne en cours contre la présidentielle française 2027 (Attal, Philippe, équipe Glucksmann)."
+
+limites_connues:
+  - "Photos de profil générées par IA : non détectées dans cette version."
+  - "Lien avec les chaînes Telegram sources : hors périmètre (collecte Bluesky seulement)."
+  - "Signature établie sur X en 2024 ; son adaptation à Bluesky doit être vérifiée sur données réelles."

@@ -1,0 +1,24 @@
+{
+  "noeuds": {
+    "compte": 35968,
+    "post": 50752,
+    "media": 14212,
+    "domaine": 529
+  },
+  "liens": {
+    "compte·publie·post": 50752,
+    "post·repond_a·post": 88664,
+    "post·cite·post": 3266,
+    "post·tague·compte": 3459,
+    "post·lien_vers·domaine": 2211,
+    "post·contient·media": 14310,
+    "post·meme_texte·post": 1018,
+    "compte·coordonne·compte": 1780
+  },
+  "paires_coordonnees": 890,
+  "caracteristiques_compte_par_famille": {
+    "profil": 11,
+    "comportement": 11,
+    "contenu": 7
+  }
+}

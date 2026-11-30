@@ -1,0 +1,10 @@
+{
+  "_source": "docs/comptes_rendus.md, phase 7 (évaluation à profondeur de collecte comparable : bots vs les 10 humains ayant >= 20 posts collectés), calculé le 29 nov. 2026 ; non recalculé automatiquement",
+  "roc_auc_profondeur_comparable": {
+    "GNN": 0.92,
+    "GNN sans profil": 0.84,
+    "PageRank": 0.70,
+    "IA simple": 0.57,
+    "Règles v2": 0.50
+  }
+}

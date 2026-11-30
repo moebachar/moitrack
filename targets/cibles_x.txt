@@ -1,0 +1,29 @@
+# Un handle X par ligne (sans @). Chaque compte a été vérifié sur x.com par Claude web le 26 nov. 2026
+# (badge, bio, abonnés, lien officiel). Détails : voir la réponse archivée dans docs/.
+
+# --- Candidat, parti, équipe de campagne Glucksmann (presse de nov. 2026) ---
+rglucks1
+aur_rousseau
+placepublique_
+Aouizille
+JeromeGuedj
+emmanuelmaurel
+AuroreLalucq
+SachaHoulie
+PJouvet
+NicolasMayerNMR
+lamiaela
+laurossignol
+
+# --- Fact-checkers ---
+AfpFactuel
+decodeurs
+CheckNewsfr
+LesSurligneurs
+
+# --- Grands médias ---
+afpfr
+lemondefr
+libe
+franceinfo
+BFMTV

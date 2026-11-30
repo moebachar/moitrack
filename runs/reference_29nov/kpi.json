@@ -1,0 +1,226 @@
+{
+  "methodes": [
+    {
+      "methode": "Règles v1",
+      "note": "score",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "AVNEESH94972824": 1,
+        "AbdoPeace9": 3,
+        "Niteesh445": 5,
+        "KabilashChoudh1": 13,
+        "sumanadevi97142": 24,
+        "ZelmaMarilse": 33,
+        "GonsalvesI76113": 42,
+        "ChangdarChayan": 231,
+        "cierra33586": 312,
+        "MalaVik96720930": 3122
+      },
+      "rappel@50": 0.7,
+      "humains_dans_top50": 28,
+      "rappel@100": 0.7,
+      "humains_dans_top100": 29,
+      "rappel@500": 0.9,
+      "humains_dans_top500": 29,
+      "pr_auc_etiquetes": 0.463,
+      "pr_auc_hasard": 0.147,
+      "alertes": {
+        "n_alertes": 42,
+        "vrais_positifs": 7,
+        "faux_positifs": 27,
+        "oublies": 3,
+        "precision": 0.206,
+        "precision_ic95": [
+          0.103,
+          0.368
+        ],
+        "rappel": 0.7,
+        "rappel_ic95": [
+          0.397,
+          0.892
+        ],
+        "taux_fausses_alertes_humains": 0.466,
+        "taux_fausses_alertes_ic95": [
+          0.343,
+          0.592
+        ]
+      }
+    },
+    {
+      "methode": "Règles v2",
+      "note": "score",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "AVNEESH94972824": 1,
+        "AbdoPeace9": 3,
+        "Niteesh445": 5,
+        "KabilashChoudh1": 13,
+        "sumanadevi97142": 24,
+        "ZelmaMarilse": 33,
+        "GonsalvesI76113": 42,
+        "ChangdarChayan": 231,
+        "cierra33586": 312,
+        "MalaVik96720930": 3122
+      },
+      "rappel@50": 0.7,
+      "humains_dans_top50": 28,
+      "rappel@100": 0.7,
+      "humains_dans_top100": 29,
+      "rappel@500": 0.9,
+      "humains_dans_top500": 29,
+      "pr_auc_etiquetes": 0.463,
+      "pr_auc_hasard": 0.147,
+      "alertes": {
+        "n_alertes": 17,
+        "vrais_positifs": 6,
+        "faux_positifs": 9,
+        "oublies": 4,
+        "precision": 0.4,
+        "precision_ic95": [
+          0.198,
+          0.643
+        ],
+        "rappel": 0.6,
+        "rappel_ic95": [
+          0.313,
+          0.832
+        ],
+        "taux_fausses_alertes_humains": 0.155,
+        "taux_fausses_alertes_ic95": [
+          0.084,
+          0.269
+        ]
+      }
+    },
+    {
+      "methode": "IA complète",
+      "note": "score_ia",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "AbdoPeace9": 112,
+        "sumanadevi97142": 112,
+        "AVNEESH94972824": 112,
+        "ChangdarChayan": 112,
+        "GonsalvesI76113": 1002,
+        "KabilashChoudh1": 35759,
+        "cierra33586": 35759,
+        "MalaVik96720930": 35759,
+        "ZelmaMarilse": 35759,
+        "Niteesh445": 35759
+      },
+      "rappel@50": 0.0,
+      "humains_dans_top50": 2,
+      "rappel@100": 0.0,
+      "humains_dans_top100": 2,
+      "rappel@500": 0.4,
+      "humains_dans_top500": 6,
+      "pr_auc_etiquetes": 0.379,
+      "pr_auc_hasard": 0.147
+    },
+    {
+      "methode": "IA sans profil",
+      "note": "score_ia_sans_profil",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "sumanadevi97142": 15,
+        "AVNEESH94972824": 15,
+        "ChangdarChayan": 15,
+        "GonsalvesI76113": 25,
+        "KabilashChoudh1": 514,
+        "Niteesh445": 2864,
+        "AbdoPeace9": 35759,
+        "cierra33586": 35759,
+        "MalaVik96720930": 35759,
+        "ZelmaMarilse": 35759
+      },
+      "rappel@50": 0.4,
+      "humains_dans_top50": 1,
+      "rappel@100": 0.4,
+      "humains_dans_top100": 3,
+      "rappel@500": 0.4,
+      "humains_dans_top500": 6,
+      "pr_auc_etiquetes": 0.435,
+      "pr_auc_hasard": 0.147
+    }
+  ],
+  "lots": {
+    "verification_lot1_resultats:alerte": {
+      "n": 26,
+      "bot_moi": 3,
+      "tranches": 19,
+      "part_bot_moi": 0.158,
+      "ic95": [
+        0.055,
+        0.376
+      ]
+    },
+    "verification_lot1_resultats:candidat": {
+      "n": 1,
+      "bot_moi": 1,
+      "tranches": 1,
+      "part_bot_moi": 1.0,
+      "ic95": [
+        0.207,
+        1.0
+      ]
+    },
+    "verification_lot1_resultats:controle": {
+      "n": 15,
+      "bot_moi": 0,
+      "tranches": 15,
+      "part_bot_moi": 0.0,
+      "ic95": [
+        0.0,
+        0.204
+      ]
+    },
+    "verification_lot2_resultats:controle": {
+      "n": 10,
+      "bot_moi": 0,
+      "tranches": 6,
+      "part_bot_moi": 0.0,
+      "ic95": [
+        0.0,
+        0.39
+      ]
+    },
+    "verification_lot2_resultats:ia_top": {
+      "n": 10,
+      "bot_moi": 0,
+      "tranches": 10,
+      "part_bot_moi": 0.0,
+      "ic95": [
+        0.0,
+        0.278
+      ]
+    },
+    "verification_lot2_resultats:v1_seulement": {
+      "n": 5,
+      "bot_moi": 0,
+      "tranches": 4,
+      "part_bot_moi": 0.0,
+      "ic95": [
+        0.0,
+        0.49
+      ]
+    },
+    "verification_lot2_resultats:v2_alerte": {
+      "n": 7,
+      "bot_moi": 0,
+      "tranches": 7,
+      "part_bot_moi": 0.0,
+      "ic95": [
+        0.0,
+        0.354
+      ]
+    }
+  }
+}

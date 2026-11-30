@@ -1,0 +1,61 @@
+{
+  "requetes": 3081,
+  "dont_campagne": 2881,
+  "base": 4335,
+  "resultats": {
+    "pHash (ancien)": {
+      "recadrage 70 %": {
+        "rappel@1": 0.132,
+        "faux_doublons": 0.002
+      },
+      "JPEG q25": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "réduction 50 %": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "bandeau 15 %": {
+        "rappel@1": 0.985,
+        "faux_doublons": 0.0
+      }
+    },
+    "PDQ": {
+      "recadrage 70 %": {
+        "rappel@1": 0.087,
+        "faux_doublons": 0.001
+      },
+      "JPEG q25": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "réduction 50 %": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "bandeau 15 %": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      }
+    },
+    "DINOv2": {
+      "recadrage 70 %": {
+        "rappel@1": 0.934,
+        "faux_doublons": 0.003
+      },
+      "JPEG q25": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "réduction 50 %": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      },
+      "bandeau 15 %": {
+        "rappel@1": 1.0,
+        "faux_doublons": 0.0
+      }
+    }
+  }
+}

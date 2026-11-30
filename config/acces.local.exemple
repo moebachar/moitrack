@@ -1,0 +1,19 @@
+# Accès aux plateformes — COPIER ce fichier en « acces.local » (même dossier) et le remplir.
+# Ce fichier reste sur ta machine : ne jamais le coller dans un chat, ne jamais le partager.
+# Lu par moitrack/collectors/*.py. Une ligne « cle = valeur » par réglage.
+
+# --- Bluesky : https://bsky.app → Paramètres → Confidentialité et sécurité → Mots de passe d'application
+#     → « Ajouter » (nom : moitrack). Utilise le mot de passe D'APPLICATION, pas ton mot de passe principal.
+bluesky_identifiant =          # ex. moncompte.bsky.social
+bluesky_mot_de_passe_app =     # ex. abcd-efgh-ijkl-mnop
+
+# --- Telegram : https://my.telegram.org → connexion avec ton numéro → « API development tools »
+#     → créer une application (nom : moitrack) → noter api_id et api_hash.
+#     Au premier lancement, Telegram enverra un code de connexion sur ton téléphone (à saisir dans le terminal).
+telegram_api_id =
+telegram_api_hash =
+telegram_telephone =           # ex. +33612345678
+
+# --- Tumblr : https://www.tumblr.com/oauth/apps → « Register application » (nom : moitrack ; site et
+#     adresse de rappel : https://example.com) → noter la « OAuth Consumer Key ».
+tumblr_consumer_key =

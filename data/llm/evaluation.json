@@ -1,0 +1,22 @@
+{
+  "comptes_bots": 10,
+  "comptes_humains": 54,
+  "posts_lus": 250,
+  "bots_reperes": 2,
+  "rappel": 0.2,
+  "rappel_ic95": [
+    0.057,
+    0.51
+  ],
+  "humains_reperes": 3,
+  "taux_fausses_alertes": 0.056,
+  "fausses_alertes_ic95": [
+    0.019,
+    0.151
+  ],
+  "humains_reperes_detail": [
+    "El_famoso_28",
+    "Pilouc9hk",
+    "olivier_rouilly"
+  ]
+}

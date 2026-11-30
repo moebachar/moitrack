@@ -1,0 +1,294 @@
+id,nom,nom_en,tactique
+T0002,Faciliter la propagande étatique,Facilitate State Propaganda,TA02
+T0003,Exploiter des récits existants,Leverage Existing Narratives,TA14
+T0004,Développer des récits contradictoires,Develop Competing Narratives,TA14
+T0007,Créer des pages et des groupes de réseaux sociaux,Create Inauthentic Social Media Pages and Groups,TA15
+T0009,Créer de faux experts,Create Fake Experts,TA16
+T0009.001,Utiliser des arguments académiques ou pseudoscientifiques.,Utilise Academic/Pseudoscientific Justifications,TA16
+T0010,Faire appel à des relais ignorants,Cultivate Ignorant Agents,TA15
+T0011,Compromettre des comptes légitimes,Compromise Legitimate Accounts,TA16
+T0013,Créer des sites webs inauthentiques,Create Inauthentic Websites,TA15
+T0014,Préparer des levées de fonds,Prepare Fundraising Campaigns,TA15
+T0014.001,Lever des fonds auprès d'acteurs malveillants,Raise Funds from Malign Actors,TA15
+T0014.002,Lever des fonds auprès d'agents ignorants,Raise Funds from Ignorant Agents,TA15
+T0015,Créer des hashtags pour des évènements fabriqués,Create Hashtags and Search Artefacts,TA06
+T0016,"Créer un ""piège à clics""",Create Clickbait,TA05
+T0017,Conduct fundraising,,TA10
+T0017.001,Conduct Crowdfunding Campaigns,,TA10
+T0018,Acheter des publicitées ciblées,Purchase Targeted Advertisements,TA05
+T0019,Generate Information Pollution,Generate Information Pollution,TA06
+T0019.001,Produire de faux documents académiques,Create Fake Research,TA06
+T0019.002,Pirater des hashtags,Hijack Hashtags,TA06
+T0020,Trial content,,TA08
+T0022,Exploiter des théories conspirationnistes,Leverage Conspiracy Theory Narratives,TA14
+T0022.001,Amplifier des théories conspirationnistes existantes,Amplify Existing Conspiracy Theory Narratives,TA14
+T0022.002,Développer de nouvelles théories conspirationnistes,Develop Original Conspiracy Theory Narratives,TA14
+T0023,Altérer la réalité,Distort Facts,TA06
+T0023.001,Décontextualiser,Reframe Context,TA06
+T0023.002,Edit Open-Source Content,Edit Open-Source Content,TA06
+T0029,Online polls,,TA07
+T0039,Bait legitimate influencers,,TA08
+T0040,Demander des preuves irréfutables,Demand Insurmountable Proof,TA14
+T0042,Seed Kernel of truth,,TA08
+T0043,Chat apps,,TA07
+T0043.001,Use Encrypted Chat Apps,,TA07
+T0043.002,Use Unencrypted Chats Apps,,TA07
+T0044,Seed distortions,,TA08
+T0045,Use fake experts,,TA08
+T0046,Use Search Engine Optimization,,TA08
+T0047,Censor social media as a political force,,TA18
+T0048,Harass,,TA18
+T0048.001,"Boycott/""Cancel"" Opponents",,TA18
+T0048.002,Harass People Based on Identities,,TA18
+T0048.003,Threaten to Dox,,TA18
+T0048.004,Dox,,TA18
+T0049,Flooding the Information Space,,TA17
+T0049.001,Trolls amplify and manipulate,,TA17
+T0049.002,Hijack existing hashtag,,TA17
+T0049.003,Bots Amplify via Automated Forwarding and Reposting,,TA17
+T0049.004,Utilize Spamoflauge,,TA17
+T0049.005,Conduct Swarming,,TA17
+T0049.006,Conduct Keyword Squatting,,TA17
+T0049.007,Inauthentic Sites Amplify News and Narratives,,TA17
+T0057,Organize Events,,TA10
+T0057.001,Pay for Physical Action,,TA10
+T0057.002,Conduct Symbolic Action,,TA10
+T0059,Play the long game,,TA11
+T0060,Continue to Amplify,,TA11
+T0061,Sell Merchandise,,TA10
+T0065,Préparer des capacités de diffusion traditionnelles,Prepare Physical Broadcast Capabilities,TA15
+T0066,Dégrader l'image de  l'adversaire,Degrade Adversary,TA02
+T0068,Exploiter les évènements d'actualité et les crises,Respond to Breaking News Event or Active Crisis,TA14
+T0072,Segmentation des audiences,Segment Audiences,TA13
+T0072.001,Segmentation géographique,Geographic Segmentation,TA13
+T0072.002,Segmentation démographique,Demographic Segmentation,TA13
+T0072.003,Segmentation économique,Economic Segmentation,TA13
+T0072.004,Segmentation psychographique,Psychographic Segmentation,TA13
+T0072.005,Segmentation politique,Political Segmentation,TA13
+T0073,Déterminer les audiences cibles,Determine Target Audiences,TA01
+T0074,Déterminer les finalités stratégiques,Determine Strategic Ends,TA01
+T0074.001,Gain géopolitique,Geopolitical Advantage,TA01
+T0074.002,Gain politique domestique,Domestic Political Advantage,TA01
+T0074.003,Gain économique,Economic Advantage,TA01
+T0074.004,Gain idéologique.,Ideological Advantage,TA01
+T0075,Rejeter,Dismiss,TA02
+T0075.001,Décrédibiliser les sources fiables,Discredit Credible Sources,TA02
+T0076,Déformer,Distort,TA02
+T0077,Distraire,Distract,TA02
+T0078,Décourager,Dismay,TA02
+T0079,Diviser,Divide,TA02
+T0080,Cartographie de l'environnement informationnel des audiences cibles,Map Target Audience Information Environment,TA13
+T0080.001,Suivre les métriques des réseaux sociaux,Monitor Social Media Analytics,TA13
+T0080.002,Conduire des sondages sur les plateformes,Evaluate Media Surveys,TA13
+T0080.003,Identifier les sujets ou hashtags en tendance,Identify Trending Topics/Hashtags,TA13
+T0080.004,Analyser le trafic web,Conduct Web Traffic Analysis,TA13
+T0080.005,Évaluer le degré et le type d'accessibilité aux plateformes,Assess Degree/Type of Media Access,TA13
+T0081,Identify Social and Technical Vulnerabilities,,TA13
+T0081.001,Find Echo Chambers,,TA13
+T0081.002,Identify Data Voids,,TA13
+T0081.003,Identify Existing Prejudices,,TA13
+T0081.004,Identify Existing Fissures,,TA13
+T0081.005,Identify Existing Conspiracy Narratives/Suspicions,,TA13
+T0081.006,Identify Wedge Issues,,TA13
+T0081.007,Identify Target Audience Adversaries,,TA13
+T0081.008,Identify Media System Vulnerabilities,,TA13
+T0082,Élaborer de nouveaux récits,Develop New Narratives,TA14
+T0083,Intégrer les vulnérabilités des audiences cibles dans les récits,Integrate Target Audience Vulnerabilities into Narrative,TA14
+T0084,Réutiliser du contenu existant,Reuse Existing Content,TA06
+T0084.001,Avoir recours au copypasta,Use Copypasta,TA06
+T0084.002,Plagier du contenu,Plagiarise Content,TA06
+T0084.003,Deceptively Labelled or Translated,Deceptively Labelled or Translated,TA06
+T0084.004,Appropriate Content,Appropriate Content,TA06
+T0085,Créer des contenus textuels,Develop Text-Based Content,TA06
+T0085.001,Génerer du texte par IA,Develop AI-Generated Text,TA06
+T0085.002,Altérer ou produire de faux documents,Develop False or Altered Documents,TA06
+T0085.003,Develop Inauthentic News Articles,Develop Inauthentic News Articles,TA06
+T0086,Créer des contenus visuels,Develop Image-Based Content,TA06
+T0086.001,Produire des Memes,Develop Memes,TA06
+T0086.002,Générer des images via l'IA (Deepfakes),Develop AI-Generated Images (Deepfakes),TA06
+T0086.003,Éditer des images de manière trompeuse (Cheap fakes),Deceptively Edit Images (Cheap Fakes),TA06
+T0086.004,Agréger des images pour créer des preuves,Aggregate Information into Evidence Collages,TA06
+T0087,Develop Video-Based Content,Develop Video-Based Content,TA06
+T0087.001,Develop AI-Generated Videos (Deepfakes),Develop AI-Generated Videos (Deepfakes),TA06
+T0087.002,Éditer des vidéos de manière trompeuse (Cheap fakes),Deceptively Edit Video (Cheap Fakes),TA06
+T0088,Créer des contenus audios,Develop Audio-Based Content,TA06
+T0088.001,Générer des contenus audio-visuels via l'IA (Deepfakes),Develop AI-Generated Audio (Deepfakes),TA06
+T0088.002,Deceptively Edit Audio (Cheap Fakes),Deceptively Edit Audio (Cheap Fakes),TA06
+T0089,Obtenir des documents privés,Obtain Private Documents,TA06
+T0089.001,Obtenir des documents privés authentiques,Obtain Authentic Documents,TA06
+T0089.002,Créer des documents inauthentiques,Create Inauthentic Documents,TA06
+T0089.003,Altérer des documents authentiques,Alter Authentic Documents,TA06
+T0090,Créer des comptes inauthentiques,Create Inauthentic Accounts,TA15
+T0090.001,Créer des comptes anonymes,Create Anonymous Accounts,TA15
+T0090.002,Créer des comptes cyborg,Create Cyborg Accounts,TA15
+T0090.003,Créer des comptes de bot,Create Bot Accounts,TA15
+T0090.004,Créer des comptes marionnettes,Create Sockpuppet Accounts,TA15
+T0091,Recruter des acteurs malveillants,Recruit Malign Actors,TA15
+T0091.001,Recruit Contractors,,TA15
+T0091.002,Recruter des partisans,Recruit Partisans,TA15
+T0091.003,Recruter des comptes de trolls,Enlist Troll Accounts,TA15
+T0092,Construire un réseau,Build Network,TA15
+T0092.001,Créer des organisations,Create Organisations,TA15
+T0092.002,Utiliser la stratégie du suivi réciproque,Use Follow Trains,TA15
+T0092.003,Créer une communauté ou un sous-groupe,Create Community or Sub-Group,TA15
+T0093,Acquérir/recruter un réseau,Acquire/Recruit Network,TA15
+T0093.001,Financer des proxies,Fund Proxies,TA15
+T0093.002,Aquérir un réseau de bot,Acquire Botnets,TA15
+T0094,Infiltrer des réseaux existants,Infiltrate Existing Networks,TA15
+T0094.001,Identifier des cibles potentielles dans les réseaux,Identify Susceptible Targets in Networks,TA15
+T0094.002,Utiliser l'attaque du papillon,Utilise Butterfly Attacks,TA15
+T0095,Développer ses propres ressources médiatiques,Develop Owned Media Assets,TA15
+T0096,Exploiter les fermes de contenus,Leverage Content Farms,TA15
+T0096.001,Créer une ferme de contenus,Create Content Farms,TA15
+T0096.002,Externaliser la création de contenus à des organisations,Outsource Content Creation to External Organisations,TA15
+T0097,Créer des avatars,Create Personas,TA16
+T0097.001,Créer des avatars secondaires,Backstop Personas,TA16
+T0098,Établir des sites d'informations inauthentiques,Establish Inauthentic News Sites,TA16
+T0098.001,Créer des sites d'informations inauthentiques,Create Inauthentic News Sites,TA16
+T0098.002,Exploiter des sites d'information inauthentiques,Leverage Existing Inauthentic News Sites,TA16
+T0099,Préparer des ressources usurpant l'identité d'entités légitimes,Prepare Assets Impersonating Legitimate Entities,TA16
+T0099.001,Astroturfing,Astroturfing,TA16
+T0099.002,"Parodier, imiter des comptes, des sites",Spoof/Parody Account/Site,TA16
+T0100,Exploiter des sources crédibles,Co-Opt Trusted Sources,TA16
+T0100.001,Co-Opt Trusted Individuals,Co-Opt Trusted Individuals,TA16
+T0100.002,Co-Opt Grassroots Groups,Co-Opt Grassroots Groups,TA16
+T0100.003,Co-Opt Influencers,Co-Opt Influencers,TA16
+T0101,Créer du contenu localisé,Create Localised Content,TA05
+T0102,Exploiter des chambres d'échos/bulles de filtre,Leverage Echo Chambers/Filter Bubbles,TA05
+T0102.001,Utiliser des chambres d'échos/bulles de filtrage,Use Existing Echo Chambers/Filter Bubbles,TA05
+T0102.002,Créer des chambres à écho/bulles de filtrage,Create Echo Chambers/Filter Bubbles,TA05
+T0102.003,Exploiter des vides de données,Exploit Data Voids,TA05
+T0103,Livestream,,TA07
+T0103.001,Video Livestream,,TA07
+T0103.002,Audio Livestream,,TA07
+T0104,Social Networks,,TA07
+T0104.001,Mainstream Social Networks,,TA07
+T0104.002,Dating Apps,,TA07
+T0104.003,Private/Closed Social Networks,,TA07
+T0104.004,Interest-Based Networks,,TA07
+T0104.005,Use hashtags,,TA07
+T0104.006,Create dedicated hashtag,,TA07
+T0105,Media Sharing Networks,,TA07
+T0105.001,Photo Sharing,,TA07
+T0105.002,Video Sharing,,TA07
+T0105.003,Audio sharing,,TA07
+T0106,Discussion Forums,,TA07
+T0106.001,Anonymous Message Boards,,TA07
+T0107,Bookmarking and Content Curation,,TA07
+T0108,Blogging and Publishing Networks,,TA07
+T0109,Consumer Review Networks,,TA07
+T0110,Formal Diplomatic Channels,,TA07
+T0111,Traditional Media,,TA07
+T0111.001,TV,,TA07
+T0111.002,Newspaper,,TA07
+T0111.003,Radio,,TA07
+T0112,Email,,TA07
+T0113,Employ Commercial Analytic Firms,,TA08
+T0114,Deliver Ads,,TA09
+T0114.001,Social media,,TA09
+T0115,Post Content,,TA09
+T0115.001,Share Memes,,TA09
+T0115.002,Post Violative Content to Provoke Takedown and Backlash,,TA09
+T0115.003,One-Way Direct Posting,,TA09
+T0116,Comment or Reply on Content,,TA09
+T0116.001,Post inauthentic social media comment,,TA09
+T0117,Attract Traditional Media,,TA09
+T0118,Amplify Existing Narrative,,TA17
+T0119,Cross-Posting,,TA17
+T0119.001,Post Across Groups,,TA17
+T0119.002,Post Across Platform,,TA17
+T0119.003,Post Across Disciplines,,TA17
+T0120,Incentivize Sharing,,TA17
+T0120.001,Use Affiliate Marketing Programs,,TA17
+T0120.002,Use Contests and Prizes,,TA17
+T0121,Manipulate Platform Algorithm,,TA17
+T0121.001,Bypass Content Blocking,,TA17
+T0122,Direct Users to Alternative Platforms,,TA17
+T0123,Control Information Environment through Offensive Cyberspace Operations,,TA18
+T0123.001,Delete Opposing Content,,TA18
+T0123.002,Block Content,,TA18
+T0123.003,Destroy Information Generation Capabilities,,TA18
+T0123.004,Conduct Server Redirect,,TA18
+T0124,Suppress Opposition,,TA18
+T0124.001,Report Non-Violative Opposing Content,,TA18
+T0124.002,Goad People into Harmful Action (Stop Hitting Yourself),,TA18
+T0124.003,Exploit Platform TOS/Content Moderation,,TA18
+T0125,Platform Filtering,,TA18
+T0126,Encourage Attendance at Events,,TA10
+T0126.001,Call to action to attend,,TA10
+T0126.002,Facilitate logistics or support for attendance,,TA10
+T0127,Physical Violence,,TA10
+T0127.001,Conduct Physical Violence,,TA10
+T0127.002,Encourage Physical Violence,,TA10
+T0128,Conceal Information Assets,,TA11
+T0128.001,Use Pseudonyms,,TA11
+T0128.002,Conceal Network Identity,,TA11
+T0128.003,Distance Reputable Individuals from Operation,,TA11
+T0128.004,Launder Information Assets,,TA11
+T0128.005,Change Names of Information Assets,,TA11
+T0129,Conceal Operational Activity,,TA11
+T0129.001,Conceal Network Identity,,TA11
+T0129.002,Generate Content Unrelated to Narrative,,TA11
+T0129.003,Break Association with Content,,TA11
+T0129.004,Delete URLs,,TA11
+T0129.005,Coordinate on encrypted/closed networks,,TA11
+T0129.006,Deny involvement,,TA11
+T0129.007,Delete Accounts/Account Activity,,TA11
+T0129.008,Redirect URLs,,TA11
+T0129.009,Remove Post Origins,,TA11
+T0129.010,Misattribute Activity,,TA11
+T0130,Conceal Infrastructure,,TA11
+T0130.001,Conceal Sponsorship,,TA11
+T0130.002,Utilize Bulletproof Hosting,,TA11
+T0130.003,Use Shell Organizations,,TA11
+T0130.004,Use Cryptocurrency,,TA11
+T0130.005,Obfuscate Payment,,TA11
+T0131,Exploit TOS/Content Moderation,,TA11
+T0131.001,Legacy web content,,TA11
+T0131.002,Post Borderline Content,,TA11
+T0132,Measure Performance,,TA12
+T0132.001,People Focused,,TA12
+T0132.002,Content Focused,,TA12
+T0132.003,View Focused,,TA12
+T0133,Measure Effectiveness,,TA12
+T0133.001,Behavior changes,,TA12
+T0133.002,Content,,TA12
+T0133.003,Awareness,,TA12
+T0133.004,Knowledge,,TA12
+T0133.005,Action/attitude,,TA12
+T0134,Measure Effectiveness Indicators (or KPIs),,TA12
+T0134.001,Message reach,,TA12
+T0134.002,Social media engagement,,TA12
+T0135,Saper,Undermine,TA02
+T0135.001,Calomnier,Smear,TA02
+T0135.002,Contrecarrer,Thwart,TA02
+T0135.003,Saboter,Subvert,TA02
+T0135.004,Polariser,Polarise,TA02
+T0136,Cultiver les soutiens,Cultivate Support,TA02
+T0136.001,Défendre la réputation,Defend Reputaton,TA02
+T0136.002,Justifier ses actions,Justify Action,TA02
+T0136.003,Stimuler les soutiens,Energise Supporters,TA02
+T0136.004,Booster la réputation,Boost Reputation,TA02
+T0136.005,Cultiver des soutiens pour une initiative,Cultivate Support for Initiative,TA02
+T0136.006,Cultiver des soutiens pour un allié,Cultivate Support for Ally,TA02
+T0136.007,Recruiter des membres,Recruit Members,TA02
+T0136.008,Accroître le prestige,Increase Prestige,TA02
+T0137,Récolter de l'argent,Make Money,TA02
+T0137.001,Générer des revenus publicitaires,Generate Ad Revenue,TA02
+T0137.002,Scam,Scam,TA02
+T0137.003,Lever des fonds,Raise Funds,TA02
+T0137.004,Vendre des objets sous de faux prétextes,Sell Items under False Pretences,TA02
+T0137.005,Extorquer,Extort,TA02
+T0137.006,Manipuler les stocks,Manipulate Stocks,TA02
+T0138,Encourager à agir,Motivate to Act,TA02
+T0138.001,Encourager,Encourage,TA02
+T0138.002,Provoquer,Provoke,TA02
+T0138.003,Contraindre,Compel,TA02
+T0139,Dissuader d'agir,Dissuade from Acting,TA02
+T0139.001,Décourager,Discourage,TA02
+T0139.002,Réduire au silence,Silence,TA02
+T0139.003,Dissuader,Deter,TA02
+T0140,Nuire,Cause Harm,TA02
+T0140.001,Diffamer,Defame,TA02
+T0140.002,Intimider,Intimidate,TA02
+T0140.003,Diffuser de la haine,Spread Hate,TA02

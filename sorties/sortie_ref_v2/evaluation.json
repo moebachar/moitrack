@@ -1,0 +1,106 @@
+{
+  "methodes": [
+    {
+      "methode": "règles",
+      "note": "score",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "AVNEESH94972824": 1,
+        "AbdoPeace9": 3,
+        "Niteesh445": 5,
+        "KabilashChoudh1": 13,
+        "sumanadevi97142": 24,
+        "ZelmaMarilse": 33,
+        "GonsalvesI76113": 42,
+        "ChangdarChayan": 231,
+        "cierra33586": 312,
+        "MalaVik96720930": 3122
+      },
+      "rappel@50": 0.7,
+      "humains_dans_top50": 28,
+      "rappel@100": 0.7,
+      "humains_dans_top100": 29,
+      "rappel@500": 0.9,
+      "humains_dans_top500": 29,
+      "pr_auc_etiquetes": 0.463,
+      "pr_auc_hasard": 0.147,
+      "alertes": {
+        "n_alertes": 17,
+        "vrais_positifs": 6,
+        "faux_positifs": 9,
+        "oublies": 4,
+        "precision": 0.4,
+        "precision_ic95": [
+          0.198,
+          0.643
+        ],
+        "rappel": 0.6,
+        "rappel_ic95": [
+          0.313,
+          0.832
+        ],
+        "taux_fausses_alertes_humains": 0.155,
+        "taux_fausses_alertes_ic95": [
+          0.084,
+          0.269
+        ]
+      }
+    },
+    {
+      "methode": "IA complète",
+      "note": "score_ia",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "AbdoPeace9": 112,
+        "sumanadevi97142": 112,
+        "AVNEESH94972824": 112,
+        "ChangdarChayan": 112,
+        "GonsalvesI76113": 1002,
+        "KabilashChoudh1": 35759,
+        "MalaVik96720930": 35759,
+        "cierra33586": 35759,
+        "ZelmaMarilse": 35759,
+        "Niteesh445": 35759
+      },
+      "rappel@50": 0.0,
+      "humains_dans_top50": 2,
+      "rappel@100": 0.0,
+      "humains_dans_top100": 2,
+      "rappel@500": 0.4,
+      "humains_dans_top500": 6,
+      "pr_auc_etiquetes": 0.379,
+      "pr_auc_hasard": 0.147
+    },
+    {
+      "methode": "IA sans signes de profil",
+      "note": "score_ia_sans_profil",
+      "n_comptes": 35759,
+      "n_bots_etiquetes": 10,
+      "n_humains_verifies": 58,
+      "rangs_des_bots": {
+        "sumanadevi97142": 15,
+        "AVNEESH94972824": 15,
+        "ChangdarChayan": 15,
+        "GonsalvesI76113": 25,
+        "KabilashChoudh1": 514,
+        "Niteesh445": 2864,
+        "AbdoPeace9": 35759,
+        "MalaVik96720930": 35759,
+        "cierra33586": 35759,
+        "ZelmaMarilse": 35759
+      },
+      "rappel@50": 0.4,
+      "humains_dans_top50": 1,
+      "rappel@100": 0.4,
+      "humains_dans_top100": 3,
+      "rappel@500": 0.4,
+      "humains_dans_top500": 6,
+      "pr_auc_etiquetes": 0.435,
+      "pr_auc_hasard": 0.147
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+n,handle,groupe,role,score,regles
+1,ZelmaMarilse,alerte,amplificateur,0.546,"sans_bio, sans_abonnements, reveil_brutal, amplifie_un_signale"
+2,tulipe28134521,controle,autre,0.1,sans_bio
+3,Valdejean127127,alerte,répondant,0.58,"sans_bio, sans_abonnes, sans_abonnements, multi_cibles, demande_verification, tague_des_cibles"
+4,Lemalaguista,controle,autre,0.2,demande_verification
+5,chomel78066335,alerte,citeur,0.546,"cite_un_semeur, multi_cibles, semeur_media, texte_court"
+6,Joeantigenocid,controle,répondant,0.2,compte_recent
+7,AlerteDebunk,alerte,amplificateur,0.791,"compte_recent, sans_abonnes, sans_abonnements, multi_cibles, rafale, amplifie_un_signale, demande_verification, tague_des_cibles"
+8,JeanPierreOli,controle,autre,0.1,sans_bio
+9,rad_aseld,controle,répondant,0.0,
+10,MoiduQuebec,controle,autre,0.0,
+11,Gabriel59301625,alerte,citeur,0.592,"sans_bio, cite_un_semeur, rafale, semeur_media, texte_court"
+12,AgoraFRA,controle,répondant,0.0,
+13,Pilouc9hk,alerte,citeur,0.735,"compte_recent, sans_bio, sans_abonnes, sans_abonnements, cite_un_semeur, multi_cibles, semeur_media, tague_des_cibles"
+14,mtzfdei,alerte,citeur,0.541,"sans_bio, cite_un_semeur, semeur_media, texte_court, tague_des_cibles"
+15,Popotiron2016,alerte,citeur,0.592,"cite_un_semeur, multi_cibles, semeur_media, texte_court, tague_des_cibles"
+16,Goldorak42000,alerte,citeur,0.541,"sans_bio, sans_abonnements, cite_un_semeur, semeur_media, texte_court"
+17,Frexitmnami,alerte,répondant,0.533,"compte_recent, sans_bio, sans_abonnes, sans_abonnements, rafale"
+18,Mbapp2021,alerte,citeur,0.669,"sans_bio, sans_abonnes, sans_abonnements, cite_un_semeur, multi_cibles, semeur_media, texte_court"
+19,6srvznm65f,alerte,citeur,0.541,"sans_bio, sans_abonnes, cite_un_semeur, semeur_media, texte_court"
+20,dave_wicked,controle,autre,0.1,sans_bio
+21,Mtiti5443,alerte,citeur,0.592,"sans_bio, cite_un_semeur, multi_cibles, semeur_media, texte_court"
+22,AVNEESH94972824,alerte,citeur,0.797,"cite_un_semeur, multi_cibles, rafale, semeur_media, vues_anormales, recit_connu, texte_court"
+23,SWAN47809183,alerte,citeur,0.592,"sans_bio, cite_un_semeur, rafale, semeur_media, texte_court"
+24,jean2normandie,controle,autre,0.1,sans_bio
+25,mehdimillesbal,alerte,citeur,0.546,"cite_un_semeur, multi_cibles, texte_court, tague_des_cibles"
+26,Madame_Escargot,controle,autre,0.0,
+27,Exit_UE_27,alerte,citeur,0.637,"cite_un_semeur, multi_cibles, rafale, semeur_media, texte_court"
+28,rmgeus,alerte,répondant,0.627,"compte_recent, sans_bio, sans_abonnes, sans_abonnements, multi_cibles, rafale"
+29,STaibao,controle,autre,0.1,sans_bio
+30,ChangdarChayan,candidat,autre,0.424,"compte_recent, sans_bio, vues_anormales"
+31,ZQQQQup,alerte,citeur,0.592,"compte_recent, cite_un_semeur, semeur_media, texte_court, tague_des_cibles"
+32,LLacoste79324,controle,répondant,0.1,sans_bio
+33,ThomasH37840347,controle,citeur,0.49,"cite_un_semeur, semeur_media, texte_court, tague_des_cibles"
+34,youpi370,alerte,répondant,0.627,"compte_recent, sans_bio, sans_abonnes, sans_abonnements, multi_cibles, demande_verification"
+35,nobody38604592,controle,autre,0.0,
+36,RatixStave,alerte,citeur,0.592,"sans_bio, cite_un_semeur, multi_cibles, semeur_media, texte_court"
+37,vaseline_s37680,controle,autre,0.19,"sans_abonnes, sans_abonnements"
+38,Algrieny2n,alerte,répondant,0.533,"sans_bio, sans_abonnes, sans_abonnements, multi_cibles, rafale"
+39,El_famoso_28,alerte,citeur,0.546,"cite_un_semeur, multi_cibles, semeur_media, tague_des_cibles"
+40,Niteesh445,alerte,citeur,0.71,"cite_un_semeur, multi_cibles, rafale, semeur_media, vues_anormales, texte_court"
+41,Lolo3121lb,alerte,répondant,0.533,"sans_bio, sans_abonnements, multi_cibles, rafale, tague_des_cibles"
+42,moxiqingnixe9r,alerte,citeur,0.669,"compte_recent, sans_bio, sans_abonnes, cite_un_semeur, semeur_media, texte_court, tague_des_cibles"
