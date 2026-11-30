@@ -104,3 +104,13 @@ def test_mosaic_tiles_and_search():
     emb = np.eye(4, dtype=np.float32)
     hits = search(emb[[2]], emb, top=2)
     assert hits[0][0] == (2, 1.0)
+
+
+def test_search_media_distinct():
+    """Les images clés d'une même vidéo ne monopolisent pas le classement : un résultat par média."""
+    import numpy as np
+    from moitrack.vision.recherche import search_media
+    emb = np.array([[1, 0], [0.99, 0.14], [0.98, 0.2], [0, 1]], np.float32)
+    emb /= np.linalg.norm(emb, axis=1, keepdims=True)
+    hits = search_media(np.array([[1, 0]], np.float32), emb, np.array(["v1", "v1", "v2", "v3"]), top=2)
+    assert [j for j, _ in hits[0]] == [0, 2]

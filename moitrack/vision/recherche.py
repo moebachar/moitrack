@@ -67,27 +67,83 @@ def media_accounts(store: Path) -> pd.DataFrame:
     return m.merge(a, on="account_id", how="left")
 
 
+def search_media(ref_emb: np.ndarray, emb: np.ndarray, media_of: np.ndarray, top: int = 5) -> list[list[tuple[int, float]]]:
+    """Comme search, mais `top` MÉDIAS distincts (une vidéo a des dizaines d'images clés : sans cela, ses images
+    voisines occupent tout le classement). Renvoie pour chaque vignette (indice de la meilleure image clé, cosinus)."""
+    sims = ref_emb @ emb.T
+    out = []
+    for i in range(len(ref_emb)):
+        hits, seen = [], set()
+        for j in np.argsort(-sims[i]):
+            if media_of[j] in seen:
+                continue
+            seen.add(media_of[j])
+            hits.append((int(j), float(sims[i, j])))
+            if len(hits) == top:
+                break
+        out.append(hits)
+    return out
+
+
 def run(refs: list[str], store: Path, vision_dir: Path = OUT, top: int = 5, seuil: float = SEUIL_COS,
         dino: Dino | None = None) -> pd.DataFrame:
     from PIL import Image
     kf = pd.read_parquet(vision_dir / "keyframes.parquet")
     emb = np.load(vision_dir / "dinov2.npy")
     dino = dino or Dino()
+    vdir = vision_dir / "vignettes"
+    vdir.mkdir(parents=True, exist_ok=True)
     rows = []
     for ref in refs:
         img = np.asarray(Image.open(ref).convert("RGB"))
         tl = tiles(img)
-        res = search(dino([Image.fromarray(t) for t in tl]), emb, top)
+        paths = []
+        for k, t in enumerate(tl):   # vignettes gardées : la planche de vérification les montre à côté des images retrouvées
+            p = vdir / f"{Path(ref).stem}_{k}.jpg"
+            Image.fromarray(t).save(p, quality=90)
+            paths.append(str(p))
+        res = search_media(dino([Image.fromarray(t) for t in tl]), emb, kf["media_id"].to_numpy(), top)
         for k, hits in enumerate(res):
             for rank, (j, c) in enumerate(hits, 1):
-                rows.append({"reference": Path(ref).name, "vignette": k, "rang": rank, "cos": round(c, 4),
-                             "media_id": kf.iloc[j]["media_id"], "t": kf.iloc[j]["t"], "image_cle": kf.iloc[j]["path"]})
+                rows.append({"reference": Path(ref).name, "vignette": k, "vignette_img": paths[k], "rang": rank,
+                             "cos": round(c, 4), "media_id": kf.iloc[j]["media_id"], "t": kf.iloc[j]["t"],
+                             "image_cle": kf.iloc[j]["path"]})
     out = pd.DataFrame(rows)
     if not len(out):
         return out
     out = out.merge(media_accounts(store), on="media_id", how="left")
     out["retenu"] = out["cos"] >= seuil
     return out
+
+
+def planche(res: pd.DataFrame, out_png: str | Path, h: int = 180, max_lignes: int = 60) -> Path:
+    """Planche de vérification : vignette de l'expert | image retrouvée | cosinus, compte, retenu ou non.
+    Sert à fixer le seuil À L'ŒIL et, ensuite, à l'analyste pour juger chaque correspondance."""
+    from PIL import Image, ImageDraw
+    rows = res.drop_duplicates(["reference", "vignette", "media_id"]).head(max_lignes)
+
+    def thumb(p):
+        try:
+            im = Image.open(p).convert("RGB")
+        except Exception:
+            return Image.new("RGB", (h, h), (200, 200, 200))
+        return im.resize((max(1, int(im.width * h / im.height)), h))
+    W = 2 * int(h * 0.8) + 420
+    sheet = Image.new("RGB", (W, len(rows) * (h + 10) + 10), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, r in enumerate(rows.itertuples()):
+        y = 10 + i * (h + 10)
+        a, b = thumb(r.vignette_img), thumb(r.image_cle)
+        sheet.paste(a.crop((0, 0, min(a.width, int(h * 0.8)), h)), (10, y))
+        sheet.paste(b.crop((0, 0, min(b.width, int(h * 0.8)), h)), (20 + int(h * 0.8), y))
+        x = 40 + 2 * int(h * 0.8)
+        d.text((x, y + 10), f"{r.reference}  vignette {r.vignette}  rang {r.rang}", fill="black")
+        d.text((x, y + 35), f"cosinus {r.cos:.3f}  {'RETENU' if r.retenu else 'non retenu'}",
+               fill=(0, 110, 0) if r.retenu else (150, 0, 0))
+        d.text((x, y + 60), f"@{r.handle}  {r.media_id}  t={r.t}s", fill="black")
+    out_png = Path(out_png)
+    sheet.save(out_png)
+    return out_png
 
 
 def main() -> None:
@@ -100,6 +156,8 @@ def main() -> None:
     a = ap.parse_args()
     r = run(a.ref, Path(a.store), top=a.top, seuil=a.seuil)
     r.to_csv(a.out, index=False)
+    if len(r):
+        print("planche de vérification :", planche(r, Path(a.out).with_suffix(".png")))
     ok = r[r["retenu"]] if len(r) else r
     print(json.dumps({"vignettes": int(r[["reference", "vignette"]].drop_duplicates().shape[0]) if len(r) else 0,
                       "correspondances_retenues": int(len(ok)),
