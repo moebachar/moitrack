@@ -223,3 +223,12 @@ Telegram : 206 vidéos sur ~930 traitées sont trop grosses pour l'aperçu publi
   aucun humain. → **v3.1** : ce signe et `tague_des_medias` ne déclenchent plus d'alerte seuls ; `recit_connu`
   reconnaît l'opération USAID du 26 nov. (phrases lues dans la capture d'expert, anglais seulement).
   Leçon : « 0 humain » sur un signe de contenu ne valait que pour le peu de médias lus à l'époque.
+
+**Détection plus rapide et « même texte » (30 nov., soir)** — Détection 2× plus rapide à résultats strictement
+identiques (comptes, scores, preuves, opérations vérifiés ligne à ligne) : boule 1 227 → 112 s, boule 3
+341 → 173 s. « Même texte » (D3lta) lisait seulement le texte des posts : corrigé (texte des médias ajouté,
+fonction commune `store_posts_with_media_text`). 1re passe, 3 plateformes : 13 771 posts avec texte de média,
+2 626 paires entre comptes (copier-coller 1 225, reformulation 881, traduction 520 ; avant : 509).
+47 paires entre plateformes : X ↔ Telegram (29, surtout des traductions : comptes X qui reprennent des chaînes
+prorusses de la liste CheckFirst) ; X ↔ Bluesky surtout la MÊME personne sur les deux réseaux (bénin).
+Même texte entre plateformes = piste, pas preuve. Seuils reformulation / traduction toujours provisoires.

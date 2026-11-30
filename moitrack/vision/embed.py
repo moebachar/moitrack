@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -64,17 +65,51 @@ class Dino:
         return v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-8)
 
 
-def run(ocr_path: str = "data/media_ocr.jsonl", out: Path = OUT, batch: int = 32) -> dict:
+def _consolidate(out: Path, idx_p: Path, emb_p: Path) -> tuple[pd.DataFrame, np.ndarray]:
+    """Index principal + morceaux sauvegardés en cours de route (out/morceaux/) → un seul index ; les
+    morceaux sont supprimés une fois fusionnés. Sans morceau : l'index tel quel."""
+    old = pd.read_parquet(idx_p) if idx_p.exists() else pd.DataFrame()
+    old_emb = np.load(emb_p) if emb_p.exists() else np.zeros((0, 384), np.float32)
+    parts = sorted((out / "morceaux").glob("kf_*.parquet")) if (out / "morceaux").exists() else []
+    if not parts:
+        return old, old_emb
+    kfs = [old] + [pd.read_parquet(p) for p in parts]
+    embs = [old_emb] + [np.load(p.with_name(p.name.replace("kf_", "emb_").replace(".parquet", ".npy"))) for p in parts]
+    allx = pd.concat([k for k in kfs if len(k)], ignore_index=True)
+    all_emb = np.vstack(embs).astype(np.float32)
+    assert len(allx) == len(all_emb), "index et plongements désalignés"
+    allx.to_parquet(idx_p, index=False)
+    np.save(emb_p, all_emb)
+    for p in parts:
+        p.unlink()
+        p.with_name(p.name.replace("kf_", "emb_").replace(".parquet", ".npy")).unlink()
+    return allx, all_emb
+
+
+def run(ocr_path: str = "data/media_ocr.jsonl", out: Path = OUT, batch: int = 32, save_every: int = 5000,
+        dino: "Dino | None" = None) -> dict:
+    """Reprenable À TOUT MOMENT : un morceau (images clés + plongements) est sauvegardé toutes les
+    `save_every` images ; au lancement suivant, les morceaux sont fusionnés et les images déjà faites sautées."""
     from PIL import Image
     out.mkdir(parents=True, exist_ok=True)
+    (out / "morceaux").mkdir(exist_ok=True)
     kf = keyframes_from_ocr(ocr_path)
     idx_p, emb_p = out / "keyframes.parquet", out / "dinov2.npy"
-    old = pd.read_parquet(idx_p) if idx_p.exists() else pd.DataFrame(columns=list(kf.columns) + ["pdq", "pdq_qualite"])
-    old_emb = np.load(emb_p) if emb_p.exists() else np.zeros((0, 384), np.float32)
-    done = set(zip(old["media_id"], old["t"]))
+    old, _ = _consolidate(out, idx_p, emb_p)
+    done = set(zip(old["media_id"], old["t"])) if len(old) else set()
     todo = kf[[(m, t) not in done for m, t in zip(kf["media_id"], kf["t"])]].reset_index(drop=True)
-    dino = Dino()
-    rows, embs, errors = [], [], 0
+    dino = dino or Dino()
+    rows, embs, errors, n_new, part = [], [], 0, 0, 0
+
+    def flush():
+        nonlocal rows, embs, part
+        if rows:
+            stamp = f"{datetime.now():%Y%m%d%H%M%S}_{part:04d}"
+            pd.DataFrame(rows).drop(columns=["Index"], errors="ignore").to_parquet(
+                out / "morceaux" / f"kf_{stamp}.parquet", index=False)
+            np.save(out / "morceaux" / f"emb_{stamp}.npy", np.vstack(embs).astype(np.float32))
+            part += 1
+        rows, embs = [], []
     for i in range(0, len(todo), batch):
         chunk = todo.iloc[i:i + batch]
         imgs, keep = [], []
@@ -89,13 +124,13 @@ def run(ocr_path: str = "data/media_ocr.jsonl", out: Path = OUT, batch: int = 32
         if imgs:
             embs.append(dino(imgs))
             rows.extend(keep)
-    new = pd.DataFrame(rows).drop(columns=["Index"], errors="ignore")
-    allx = pd.concat([old, new], ignore_index=True)
-    all_emb = np.vstack([old_emb] + embs) if embs else old_emb
-    allx.to_parquet(idx_p, index=False)
-    np.save(emb_p, all_emb.astype(np.float32))
-    return {"images_cles": int(len(allx)), "nouvelles": int(len(new)), "illisibles": errors,
-            "medias": int(allx["media_id"].nunique()), "appareil": dino.device}
+            n_new += len(keep)
+        if sum(len(e) for e in embs) >= save_every:
+            flush()
+    flush()
+    allx, _ = _consolidate(out, idx_p, emb_p)
+    return {"images_cles": int(len(allx)), "nouvelles": n_new, "illisibles": errors,
+            "medias": int(allx["media_id"].nunique()) if len(allx) else 0, "appareil": dino.device}
 
 
 def main() -> None:

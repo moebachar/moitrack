@@ -114,3 +114,37 @@ def test_search_media_distinct():
     emb /= np.linalg.norm(emb, axis=1, keepdims=True)
     hits = search_media(np.array([[1, 0]], np.float32), emb, np.array(["v1", "v1", "v2", "v3"]), top=2)
     assert [j for j, _ in hits[0]] == [0, 2]
+
+
+def test_embed_resumable_in_pieces(tmp_path):
+    """Index visuel : sauvegarde par morceaux ; une reprise fusionne et ne refait rien ; index et vecteurs alignés."""
+    import json
+    import numpy as np
+    import pandas as pd
+    from PIL import Image
+    from moitrack.vision.embed import run
+
+    class FakeDino:
+        device = "test"
+        calls = 0
+
+        def __call__(self, imgs):
+            FakeDino.calls += len(imgs)
+            return np.ones((len(imgs), 384), np.float32)
+    ocr = tmp_path / "ocr.jsonl"
+    rng = np.random.default_rng(1)
+    with ocr.open("w", encoding="utf-8") as f:
+        for m in range(3):
+            kfs = []
+            for t in range(4):
+                p = tmp_path / f"m{m}_{t}.jpg"
+                Image.fromarray(rng.integers(0, 255, (64, 64, 3)).astype(np.uint8)).save(p)
+                kfs.append({"t": float(t), "path": str(p)})
+            f.write(json.dumps({"media_id": f"x:media:{m}", "kind": "video", "keyframes": kfs}) + "\n")
+    out = tmp_path / "vision"
+    r = run(str(ocr), out, batch=2, save_every=3, dino=FakeDino())
+    assert r["images_cles"] == 12 and r["nouvelles"] == 12 and FakeDino.calls == 12
+    assert len(pd.read_parquet(out / "keyframes.parquet")) == len(np.load(out / "dinov2.npy")) == 12
+    assert not list((out / "morceaux").glob("*"))                       # morceaux fusionnés puis supprimés
+    r2 = run(str(ocr), out, batch=2, save_every=3, dino=FakeDino())
+    assert r2["nouvelles"] == 0 and FakeDino.calls == 12               # reprise : rien n'est refait
