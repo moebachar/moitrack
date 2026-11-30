@@ -1,0 +1,6 @@
+[
+  {"id": "analyste-1", "nom": "Analyste 1", "role": "Analyste"},
+  {"id": "analyste-2", "nom": "Analyste 2", "role": "Analyste"},
+  {"id": "superviseur", "nom": "Superviseur", "role": "Superviseur"},
+  {"id": "lecteur", "nom": "Lecteur", "role": "Lecteur"}
+]

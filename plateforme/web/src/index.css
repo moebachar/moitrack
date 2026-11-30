@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Système de design moitrack (Claude Design, v2) : thème clair, une couleur d'accent (bleu pétrole),
+   bordures fines plutôt qu'ombres, grille de 4 px. */
+@theme {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-bord: #e3e6ea;
+  --color-bord-fort: #cdd2d8;
+  --color-grille: #eef0f3;
+  --color-puce: #f1f3f5;
+  --color-texte: #1a1d21;
+  --color-second: #4f5761;
+  --color-discret: #646b75;
+  --color-eteint: #a3aab3;
+  --color-accent: #155e75;
+  --color-accent-fonce: #0e4a5c;
+  --color-accent-clair: #e7f1f4;
+  --color-survol: #f3f7f9;
+  --color-note: #eef1f4;
+  --color-lie: #7c848e;
+}
+
+/* Règles de base dans la couche « base » : les classes utilitaires (couche « utilities ») gardent la priorité. */
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-texte);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--color-accent); }
+  a:hover { color: var(--color-accent-fonce); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+}
+.tabular { font-variant-numeric: tabular-nums; }
+@keyframes charge { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.barre-charge { animation: charge 1.2s ease-in-out infinite; }

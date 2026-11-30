@@ -1,0 +1,50 @@
+# Plateforme web moitrack
+
+Interface des analystes : Accueil · Alertes · fiche compte · Opérations · Réseau · Preuves · IA.
+Design : Claude Design (système de design v2, thème clair). Conception : `docs/`.
+
+## Lancer (une seule commande, un seul port)
+
+```powershell
+cd X:\moi_track
+.venv\Scripts\python -m uvicorn plateforme.api.main:app --host 127.0.0.1 --port 8600
+```
+
+Puis ouvrir http://localhost:8600 (en SSH / VS Code à distance : transférer le port 8600).
+Le démarrage prend environ 40 s (chargement des données et du texte lu dans les vidéos).
+
+Le serveur sert l'interface déjà construite (`web/dist`). Après une modification de l'interface :
+
+```powershell
+cd plateforme\web ; npm install ; npm run build
+```
+
+Pour développer l'interface avec rechargement à chaud : `npm run dev` (http://localhost:5173, l'API reste sur 8600).
+
+## D'où viennent les données
+
+| Page | Source (lecture seule) |
+|---|---|
+| Alertes, fiche compte | `sorties/<dernier passage>/export/run.json` (le plus récent, ou `MOITRACK_PASSAGE=<nom>`) + `data/store/*.parquet` |
+| Preuves | médias téléchargés (`data/media`, empreinte identique = même fichier), images clés, texte lu (OCR) et voix |
+| Opérations | `verite_terrain/antibot4navalny_operations_2026.csv` (documentées) + opérations repérées par l'export ; captures d'experts |
+| Réseau | `export/graphe.json` ; groupes suspects de `run.json` |
+| IA | Qwen3-8B local via Ollama (`moitrack/llm.py` pour le lancer) ; réponses vérifiées : un renvoi inventé est retiré |
+
+Le serveur n'écrit que dans `data/plateforme.sqlite` (avis, assignations, journal, synthèses) — hors de git :
+ce sont des avis sur des comptes réels. Un nouveau passage exporté est pris en compte sans redémarrer.
+
+## Équipe et profils
+
+Copier `api/equipe.exemple.json` en `api/equipe.json` (hors de git) et y mettre les membres. Rôles :
+Analyste (trie et donne son avis), Superviseur (idem + répartit), Lecteur (consulte, ne modifie rien).
+Chacun choisit son profil en haut à droite (prototype : pas de mot de passe, usage local).
+
+Cycle d'une alerte : Nouveau → En cours (assignée) → Décidé ; « Je ne sais pas » ou deux avis différents → À trancher.
+Les avis restent dans la plateforme : ils ne sont PAS versés dans `verite_terrain/` (le lot 3 reste à l'aveugle).
+
+## Technique
+
+React + TypeScript (Vite), Tailwind CSS 4, primitives Radix (façon shadcn/ui), TanStack Query et Table,
+Apache ECharts, Sigma.js + Graphology, React Router ; serveur FastAPI. Police Inter embarquée (fonctionne hors ligne).
+Tests du garde-fou IA : `.venv\Scripts\python -m pytest -q tests/test_plateforme_ia.py`.
