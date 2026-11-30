@@ -22,10 +22,12 @@ import pandas as pd
 
 from .embed import OUT, Dino
 
-# PROVISOIRE (30 nov.) : mosaïque du 25 nov., index de 81 vidéos seulement → 2 vraies correspondances vérifiées
-# à l'œil (cos 0,84 et 0,78, sous le filigrane rouge), meilleures fausses ≤ 0,65 (souvent même GABARIT, autre
-# vidéo). À recalibrer sur l'index complet (vidéos d'humains comprises) avant toute conclusion.
-SEUIL_COS = 0.75
+# Étalonné le 30 nov. (19 h 30) sur l'index COMPLET (331 700 images clés, 3 plateformes, vidéos d'humains et de
+# vrais médias comprises), mosaïque du 25 nov. seulement (protocole du lot 3) : 2 vraies correspondances
+# vérifiées à l'œil (cos 0,842 et 0,775, sous le filigrane rouge) ; meilleure fausse 0,672 (même mise en page,
+# autre vidéo). Seuil = milieu de l'écart. Planche : data/vision/etalonnage_25nov_haut.png. Seulement 2 positifs :
+# seuil à revoir quand d'autres correspondances seront vérifiées. Rappel sur cette mosaïque : 2 vignettes sur 9.
+SEUIL_COS = 0.72
 
 
 def _runs(mask: np.ndarray, min_len: int) -> list[tuple[int, int]]:

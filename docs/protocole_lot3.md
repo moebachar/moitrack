@@ -57,6 +57,9 @@ Le vérificateur ne connaît ni les familles ni les scores.
   USAID du 26 nov. (lues dans la capture d'expert). C'est cette v3.1 qui est gelée.
 - Ce réglage utilise les humains des lots 1–2 : ses chiffres sur ces comptes sont donc optimistes ; seul le
   lot 3 (comptes neufs) dira s'il tient.
+- 30 nov., 19 h 30 : seuil de la recherche par l'image FIXÉ à **0,72** sur l'index complet (331 700 images
+  clés), mosaïque du 25 nov. seulement : vraies correspondances 0,842 et 0,775 (vérifiées à l'œil), meilleure
+  fausse 0,672 ; seuil = milieu de l'écart. Aucune recherche n'a été lancée sur les autres captures avant le gel.
 
 ## Écarts
 
