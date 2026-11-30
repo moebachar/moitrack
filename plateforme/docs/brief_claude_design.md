@@ -1,133 +1,111 @@
-# Brief de design — plateforme moitrack
+# Brief de design — plateforme moitrack (v2)
 
-Tu as **une liberté totale sur le design**. Ce document dit ce que la plateforme doit permettre et ce qu'elle
-contient ; à toi de décider à quoi elle ressemble. Objectif : une plateforme qui a le niveau de finition d'un
-produit professionnel déjà sur le marché — celui qu'utiliserait une agence publique de lutte contre les ingérences
-numériques étrangères ou une grande équipe de renseignement sur les menaces. **Identité visuelle propre** : ne
-reprends le nom, le logo ni la charte d'aucune entreprise existante.
+## 0. Ce qui n'a pas marché la première fois (à éviter absolument)
 
-## 1. Le produit en une phrase
+Une première proposition a été rejetée parce qu'elle :
+- faisait **« design généré par IA »** : fond sombre, effets lumineux, dégradés, ambiance « cockpit futuriste » ;
+- était **surchargée** : trop de blocs, de chiffres et de graphiques sur chaque écran ;
+- n'était **pas intuitive** : on ne savait pas où regarder ni quoi faire.
 
-**moitrack** aide une équipe d'analystes à repérer et à caractériser, sur X, Telegram, Bluesky et Tumblr, les
-comptes, les contenus et les réseaux d'un **mode opératoire informationnel connu** — une campagne étrangère
-documentée, par exemple « Matriochka », qui fabrique de fausses vidéos aux couleurs de vrais médias pour accuser
-des personnalités — avec, pour chaque alerte, **une explication et sa source**.
+Ce qu'on veut à la place : un **logiciel d'entreprise moderne, clair et calme**, qu'on comprend sans formation.
 
-Principe qui doit se voir partout : **l'outil donne des indices expliqués, l'analyste décide**. Jamais de
-« coupable » affiché : on parle de « signes », de « preuves », de « fiabilité mesurée », de « verdict de l'analyste ».
+## 1. Références d'ambiance (s'en inspirer, ne rien copier)
 
-## 2. Pour qui
+| Référence | Ce qu'on veut en retenir |
+|---|---|
+| **LinkedIn** | la page profil : une carte d'en-tête claire puis des sections empilées, lisibles, aérées ; c'est exactement l'esprit de notre fiche compte |
+| **Sites de l'administration française** | sobriété, sérieux, lisibilité, accessibilité, confiance ; beaucoup de blanc, une couleur d'accent |
+| **ClickUp, Wrike** | des listes de travail simples (une ligne = une tâche, un statut, une personne), des filtres discrets, des panneaux latéraux qui s'ouvrent au clic |
 
-- **Analyste** : passe ses journées dans l'outil ; trie des alertes, lit des preuves, donne un verdict.
-  Utilisateur expert, qui veut de la densité d'information, de la vitesse et de la précision.
-- **Superviseur** : répartit le travail, tranche les désaccords entre analystes, suit l'activité.
-- **Lecteur** : partenaire, jury, décideur ; consulte sans modifier. Doit comprendre en 2 minutes.
+Important : **identité propre**. Ne reprends ni le nom, ni le logo, ni la charte, ni la typographie réservée
+d'aucune de ces références (en particulier, aucun élément de l'identité de l'État : Marianne, bloc
+« République française », police réservée).
 
-Contexte d'usage : écran de bureau large (conçois pour 1440 px de large et plus), sessions longues, langue
-**française** (toute l'interface, y compris les dates « 26 nov. 2026 » et les nombres « 48 947 »).
+## 2. Principes de design (dans l'ordre d'importance)
 
-## 3. Vocabulaire de l'outil (à rendre visuellement cohérent)
+1. **Clair** : thème clair uniquement (fond blanc / gris très léger, texte foncé). Pas de mode sombre.
+2. **Simple** : chaque écran a **un seul but**, et on voit tout de suite quoi faire. Une action principale par écran.
+3. **Peu à la fois** : on montre l'essentiel ; le détail s'ouvre **au clic** (panneau latéral, section dépliable,
+   onglet). Mieux vaut 5 informations utiles que 20 informations possibles.
+4. **Sobre** : une couleur d'accent, quelques couleurs d'état (nouveau, en cours, décidé, à trancher) ; pas de
+   dégradé, pas de lueur, pas d'ombre lourde, pas d'icône « étincelle IA », pas de verre dépoli.
+5. **Lisible** : typographie sans empattement simple et neutre, tailles généreuses, beaucoup d'espace blanc,
+   alignements rigoureux, tableaux aérés.
+6. **Rassurant** : l'outil donne des **indices**, l'analyste décide. Vocabulaire mesuré (« signe », « preuve »,
+   « fiabilité »), jamais « coupable » ni rouge alarmant partout.
 
-- **Alerte** : un compte que l'outil propose d'examiner. Statut : `Nouvelle` → `En revue` (assignée) →
-  `Décidée` → `Close` ; ou `Contestée` (deux analystes en désaccord).
-- **Verdict** de l'analyste : `Bot de l'opération` · `Humain` · `Autre faux compte` · `Indécidable`.
-- **Signe** : une règle déclenchée par le compte. Deux familles à distinguer visuellement :
-  - signes de **contenu** (ex. « reprend la phrase-type d'une opération », « même vidéo que d'autres comptes ») ;
-  - signes de **comportement / profil** (ex. « compte sans bio », « répond en rafale »), moins fiables.
-  Chaque signe a une **preuve** (un post, un texte lu dans une vidéo, une image) et une **source** (un rapport et
-  sa page, ex. « VIGINUM 2024 §2.1 »).
-- **Fiabilité mesurée** d'un signe : combien de bots confirmés et combien d'humains vérifiés le déclenchent
-  (ex. « 2 bots / 10 · 0 humain / 58 »). C'est ce qui rend l'outil honnête : à montrer à côté des signes.
-- **Méthodes** qui trouvent un compte : `Règles`, `GNN` (réseau de neurones sur graphe), `Image` (recherche par
-  l'image), `PageRank`. Un compte peut être trouvé par plusieurs méthodes : à montrer d'un coup d'œil.
-- **Score** (0 à 1) et **rang** dans chaque méthode.
-- **Opération** : une vague documentée de la campagne (date, cible, récit, médias usurpés).
-- **Groupe coordonné** : des comptes liés (se répondent, poussent le même post, publient la même vidéo).
-- **Média usurpé** : le vrai média dont la fausse vidéo copie l'habillage (BFM, Le Monde, France 24, Euronews…).
-- **Plateformes** : X, Telegram, Bluesky, Tumblr — un repère visuel discret et constant pour chacune.
+## 3. Le produit en une phrase
 
-## 4. Structure : 6 pages + une fiche compte
+**moitrack** aide une équipe d'analystes à repérer, sur X, Telegram, Bluesky et Tumblr, les comptes et les contenus
+d'une campagne de désinformation étrangère déjà documentée (fausses vidéos aux couleurs de vrais médias), avec pour
+chaque compte signalé **la liste des raisons, chacune avec sa preuve et sa source**.
 
-Barre latérale : Vue d'ensemble · Alertes · Opérations · Réseau · Preuves · Fiabilité.
-Partout : **filtre de plateforme** global, **recherche globale** (pseudo, lien de post, opération, personne visée),
-**fraîcheur des données** (dernier passage d'analyse, dernière collecte), **notifications**, **profil actif**
-(au prototype : choix du profil à l'ouverture, sans mot de passe).
+Utilisateurs : **analystes** (trient et décident), **superviseur** (répartit le travail), **lecteur** (consulte,
+ex. un partenaire ou un jury). Interface **en français**, sur ordinateur de bureau.
 
-### 4.1 Vue d'ensemble — « où en est la menace ? »
-Chiffres clés (alertes nouvelles / en revue / décidées, comptes rattachés, opérations actives sur 7 jours) ;
-activité dans le temps par plateforme avec les opérations posées sur la frise ; dernières opérations (cartes) ;
-alertes au plus fort score ; encart « fiabilité mesurée » ; bandeau des sources (plateformes, volumes, fraîcheur).
-Chaque chiffre est cliquable vers la liste correspondante.
+## 4. Les écrans (6 pages + la fiche compte)
 
-### 4.2 Alertes — la file de tri de l'équipe
-Tableau dense : compte, plateforme, score, méthodes, signes principaux, opération, statut, assigné à, date.
-Onglets : Toutes · À moi · À trancher · Activité de l'équipe. Filtres et tri sur chaque colonne ; actions rapides
-(s'assigner, assigner, verdict rapide). Pense au tri de dizaines d'alertes par jour, au clavier si possible.
+Navigation : une barre latérale simple avec 6 entrées. En haut : une recherche, un filtre de plateforme
+(Toutes / X / Telegram / Bluesky / Tumblr), le profil connecté. Rien d'autre.
 
-### 4.3 Fiche compte — le cœur du produit (à soigner en priorité)
-- En-tête : pseudo, plateforme, lien vers le profil réel, date de création, abonnés, bio, statut, assigné à.
-- **« Pourquoi ce compte ? »** : la liste des signes, chacun = une phrase claire + sa preuve + sa source + sa
-  fiabilité mesurée ; contenu et comportement séparés.
-- Scores et rangs par méthode.
-- Chronologie des posts du compte, avec leurs médias.
-- Médias : vignettes, **texte lu à l'écran** (OCR), **voix transcrite**, « ce même média publié ailleurs » (autres
-  comptes, autres plateformes). Un média s'ouvre dans un panneau latéral (images clés de la vidéo, texte, voix,
-  premier diffuseur).
-- **Preuve visuelle côte à côte** : la vignette tirée de la capture d'un expert, à côté de l'image retrouvée
-  dans nos données, avec la similarité (ex. 0,84).
-- Lecture par l'IA locale : qui est accusé, de quoi, quel média est imité, avec renvoi au post.
-- Voisinage : mini-graphe du groupe coordonné, bouton « ouvrir dans Réseau ».
-- **Verdict** : 4 choix + commentaire ; historique des avis (qui, quand, quoi). Export PDF.
+Pour chaque écran : **ce qu'on voit tout de suite** / **ce qui s'ouvre au clic**.
 
-### 4.4 Opérations — liste et fiche
-Liste (date, cible ou scrutin, plateformes, comptes et médias rattachés, source de la documentation).
-Fiche : récit et phrases-types (occurrences dans le temps, langues), frise, personnes visées, **médias usurpés**,
-comptes rattachés, médias, graphe de l'opération, techniques du référentiel DISARM.
+### Accueil (vue d'ensemble)
+- Tout de suite : 3 ou 4 chiffres (alertes à traiter, alertes à moi, opérations actives cette semaine) ; une
+  courbe simple de l'activité récente ; la liste des 5 dernières alertes.
+- Au clic : chaque chiffre ouvre la liste correspondante.
 
-### 4.5 Réseau — exploration plein écran
-Graphe interactif (comptes, posts, médias, domaines ; liens typés : répond, cite, même vidéo, même texte,
-coordination dans le temps). Couleur = statut ou méthode, taille = score. Liste des groupes avec leur
-« pourquoi ». Clic sur un nœud → panneau latéral → fiche.
+### Alertes (la page la plus utilisée)
+- Tout de suite : une **liste de travail** façon ClickUp / Wrike, 6 colonnes au plus : compte, plateforme, raison
+  principale (une phrase), statut, assigné à, date. Onglets simples : À traiter · À moi · Toutes.
+- Au clic sur une ligne : la fiche compte (page ou grand panneau latéral).
 
-### 4.6 Preuves — les médias
-Onglet Galerie (médias suspects, médias identiques regroupés entre comptes et plateformes, logos reconnus).
-Onglet Recherche par l'image (déposer une capture d'expert → vignettes → correspondances → comptes).
+### Fiche compte (le cœur : façon page profil LinkedIn)
+- Carte d'en-tête : nom, pseudo, plateforme, date de création, abonnés, statut de l'alerte, bouton « Donner mon avis ».
+- Section **« Pourquoi ce compte est signalé »** : 3 à 5 raisons au plus visibles, chacune en une phrase, avec
+  « voir la preuve » (le post, l'image, le texte lu dans la vidéo) et la source (ex. « Rapport VIGINUM 2024, §2.1 »).
+- Section **Preuve visuelle** : l'image montrée par un expert à côté de l'image retrouvée chez ce compte.
+- Sections repliées par défaut : publications, médias, comptes liés, détails techniques (scores des méthodes).
+- Avis de l'analyste : 4 choix simples (Bot de la campagne · Humain · Autre faux compte · Je ne sais pas) + commentaire.
 
-### 4.7 Fiabilité — ce que vaut l'outil
-Onglet Règles (libellé, famille, poids, source, fiabilité mesurée) · Onglet Lots à l'aveugle (vérifications
-humaines sur des comptes jamais vus, résultats par famille) · Onglet Méthodes (comparaison, limites connues).
-Ton : transparent, presque scientifique ; c'est ce qui donne confiance.
+### Opérations
+- Tout de suite : une liste de cartes simples (nom de l'opération, date, cible, nombre de comptes liés).
+- Au clic : une page d'opération lisible comme un article : le récit, les médias imités, les comptes liés.
 
-## 5. Ordres de grandeur réels (pour des maquettes crédibles)
+### Réseau
+- Tout de suite : le graphe des comptes liés, épuré (peu de couleurs, légende courte).
+- Au clic sur un point : un petit panneau avec le compte et un lien vers sa fiche.
 
-- 75 369 posts analysés (X 67 381, Telegram 7 958, Bluesky 30, Tumblr 0) ; 48 947 comptes ; 25 279 médias.
-- 33 alertes dans le dernier passage ; 348 comptes retenus pour examen ; 22 règles dans la signature.
-- 39 opérations documentées en 2026 (ex. « Présidentielle 2027 : équipe de campagne visée, 19–25 nov. »,
-  « USAID et élections européennes, 26 nov. », « Fusillade de Cracovie (Tumblr), 10 nov. »).
-- Comparaison des méthodes (qualité de classement, 1 = parfait) : GNN 0,93 · PageRank 0,71 · Règles 0,46 ·
-  hasard 0,15 ; humains vérifiés dans les 100 premiers : GNN 1 · Règles 29.
-- Exemple de signe : « Répond à une cible en citant le post d'un autre compte » — preuve « 5 réponses citant le
-  post d'un autre compte » — source « VIGINUM 2024 §2.1 » — fiabilité « 2 bots / 10 · 23 humains / 58 ».
-- Pseudos pour tes maquettes : **invente-les** (ex. `nadia_k8392`, `PaulDurand_77`, `infos_libres_fr`) ; n'utilise
-  aucun pseudo réel de personne.
+### Preuves
+- Tout de suite : une galerie d'images (médias signalés), filtrable.
+- Au clic : l'image en grand, qui l'a publiée, où d'autre on la retrouve. Un onglet « Rechercher une image ».
 
-## 6. Contraintes de réalisation (pour que ton design soit construit fidèlement)
+### Fiabilité
+- Tout de suite : une phrase et 2 ou 3 chiffres qui disent honnêtement ce que vaut l'outil (ex. « sur 100 comptes
+  proposés en premier, 1 seul humain vérifié »).
+- Au clic : le détail des règles et des vérifications.
 
-- Code cible : **React + TypeScript, Tailwind CSS, composants shadcn/ui** ; graphiques **Apache ECharts**
-  (habillés aux couleurs de ton système de design) ; graphe de réseau **Sigma.js** (WebGL). Si tu livres du code, reste dans cet univers.
-- Densité d'information élevée mais lisible ; états à prévoir : chargement, vide, erreur, « aucune preuve ».
-- Accessibilité : contrastes suffisants, l'information ne passe jamais par la seule couleur (statuts, plateformes).
-- Clair et/ou sombre : à toi de choisir ; si tu fais les deux, dis lequel est l'expérience principale.
+## 5. Exemples de contenus (pour des maquettes crédibles, pseudos inventés)
 
-## 7. Ce que j'attends de toi
+- Volumes : 75 369 publications analysées ; 48 947 comptes ; 33 alertes au dernier passage ; 39 opérations
+  documentées en 2026.
+- Exemple d'opération : « Présidentielle 2027 — équipe de campagne visée » (19–25 nov. 2026), 22 fausses vidéos aux
+  couleurs de médias connus.
+- Exemple de raison : « Répond à des médias en citant la vidéo d'un autre compte » — preuve : 5 réponses de ce type
+  — source : rapport VIGINUM 2024, §2.1.
+- Pseudos : invente-les (ex. `nadia_k8392`, `PaulDurand_77`) ; aucun vrai compte.
 
-1. Une **identité** (nom moitrack, logo ou logotype, ton) et un **système de design** : couleurs, typographie,
-   espacements, composants (tableau, badge de statut, badge de plateforme, carte de signe avec preuve et source,
-   jauge de fiabilité, panneau latéral, frise, graphe).
-2. Les **maquettes des 6 pages et de la fiche compte**, la fiche compte en premier et dans le détail.
-3. Les états clés (alerte nouvelle, contestée, décidée ; écran de choix du profil ; vue Lecteur).
-4. Si possible, un **prototype navigable** reliant les pages selon les parcours :
-   tri du matin (Vue d'ensemble → Alertes → fiche → verdict) ; opération signalée (Opérations → comptes →
-   Réseau) ; démo (Vue d'ensemble → opération → compte → preuve visuelle → Fiabilité).
+## 6. Contraintes techniques (pour que le design soit construit fidèlement)
 
-Surprends-moi : sérieux, précis, beau.
+React + TypeScript, Tailwind CSS, **composants shadcn/ui** (thème clair), graphiques **Apache ECharts** (sobres,
+aux couleurs du design), graphe de réseau **Sigma.js**. Accessibilité : bons contrastes, aucune information
+portée par la couleur seule.
+
+## 7. Ce que j'attends
+
+1. Le système de design en une page : couleurs (claires), typographie, espacements, composants de base (ligne de
+   liste, badge de statut, badge de plateforme, carte « raison + preuve + source », panneau latéral).
+2. La **fiche compte** et la page **Alertes** d'abord, puis les autres pages.
+3. Un prototype navigable : Accueil → Alertes → fiche compte → donner son avis.
+
+Le test de réussite : quelqu'un qui découvre l'outil comprend en 30 secondes **ce qu'il voit et quoi faire**.
