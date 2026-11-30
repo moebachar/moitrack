@@ -1,13 +1,14 @@
 """Transcription de la voix sur un GPU dans le cloud (Colab / Kaggle), à résultats IDENTIQUES au local.
 
-Décision de l'utilisateur (30 nov. 2026, 22 h) : accélérer la voix des vidéos X en confiant une partie au cloud.
+Décision de l'utilisateur (30 nov. 2026, 22 h) : la carte locale garde tout le chemin du lot 3 (X) ; le cloud
+fait EN PARALLÈLE ce qui était prévu plus tard (voix des vidéos Telegram).
 Minimisation des données (elles partent chez un tiers) :
   - on n'envoie QUE la piste son, déjà décodée ici (16 kHz, mono, entiers 16 bits : exactement ce que lit
     Whisper en local, sans perte) ; aucune image, aucun pseudo, aucune adresse de post ;
   - chaque fichier porte un numéro anonyme ; la correspondance numéro → média reste sur cette machine.
 Même modèle et mêmes réglages qu'en local (faster-whisper 1.2.1, large-v3, int8, beam_size 5, vad_filter).
 
-    python -m moitrack.media.cloud_kit exporter --part 0.66     → data/cloud/kit_voix_N.zip + notebook
+    python -m moitrack.media.cloud_kit exporter --plateforme telegram   → data/cloud/kit_voix_N.zip + notebook
     python -m moitrack.media.cloud_kit importer data/cloud/resultats_voix.jsonl
 
 Pendant que le cloud travaille, la passe « voix » locale saute les médias confiés (data/cloud/confies.txt).
@@ -36,25 +37,25 @@ def confies() -> set[str]:
     return set(CONFIES.read_text(encoding="utf-8").split()) if CONFIES.exists() else set()
 
 
-def remaining_x_videos(media_dir: str = "data/media") -> list[dict]:
-    """Vidéos X sans voix transcrite, dans l'ORDRE de la passe locale (priorités)."""
+def remaining_videos(platform: str = "x", media_dir: str = "data/media") -> list[dict]:
+    """Vidéos d'une plateforme sans voix transcrite, dans l'ORDRE de la passe locale (priorités)."""
     done = _done_ids(Path(AUDIO_OUT))
     prio = priorities()
     todo = [r for r in read_manifest(Path(media_dir)).values()
-            if r.get("etat") == "ok" and r["kind"] == "video" and r["media_id"].startswith("x:")
+            if r.get("etat") == "ok" and r["kind"] == "video" and r["media_id"].startswith(platform + ":")
             and r["media_id"] not in done]
     todo.sort(key=lambda r: (prio.get(r["media_id"], 5), {"photo": 0, "gif": 1, "video": 2}.get(r["kind"], 3)))
     return todo
 
 
-def export(part: float = 0.66, max_mo: float = 250) -> dict:
+def export(part: float = 1.0, max_mo: float = 250, platform: str = "telegram") -> dict:
     """Prend la FIN de la liste (la passe locale continue par le début) : aucun média traité deux fois.
     Pistes en FLAC (compression SANS PERTE, vérifiée bit à bit), en plusieurs zips de ≤ max_mo Mo : le cloud
     peut commencer pendant que la suite s'envoie, et un envoi raté ne coûte qu'un morceau."""
     CLOUD.mkdir(parents=True, exist_ok=True)
     for old in CLOUD.glob("kit_voix*.zip"):
         old.unlink()
-    todo = remaining_x_videos()
+    todo = remaining_videos(platform)
     chosen = todo[len(todo) - int(round(len(todo) * part)):]
     corr, n_sans_son, octets, k = {}, 0, 0, 1
     z = zipfile.ZipFile(CLOUD / f"kit_voix_{k}.zip", "w", compression=zipfile.ZIP_STORED)
@@ -79,7 +80,7 @@ def export(part: float = 0.66, max_mo: float = 250) -> dict:
     (CLOUD / "correspondance.json").write_text(json.dumps(corr, indent=0), encoding="utf-8")
     CONFIES.write_text("\n".join(corr.values()) + "\n", encoding="utf-8")
     write_notebook(CLOUD / "transcription_cloud.ipynb")
-    return {"videos_x_restantes": len(todo), "confiees_au_cloud": len(corr), "sans_son": n_sans_son,
+    return {"plateforme": platform, "videos_restantes": len(todo), "confiees_au_cloud": len(corr), "sans_son": n_sans_son,
             "restent_en_local": len(todo) - len(chosen), "morceaux": k, "total_mo": round(octets / 1e6, 1)}
 
 
@@ -206,12 +207,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("exporter")
-    e.add_argument("--part", type=float, default=0.66, help="part des vidéos X restantes confiée au cloud")
+    e.add_argument("--part", type=float, default=1.0, help="part des vidéos restantes confiée au cloud")
+    e.add_argument("--plateforme", default="telegram")
     i = sub.add_parser("importer")
     i.add_argument("resultats")
     a = ap.parse_args()
     if a.cmd == "exporter":
-        print(json.dumps(export(a.part), ensure_ascii=False, indent=1))
+        print(json.dumps(export(a.part, platform=a.plateforme), ensure_ascii=False, indent=1))
     else:
         print(json.dumps(import_results(a.resultats), ensure_ascii=False, indent=1))
 

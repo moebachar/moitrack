@@ -299,13 +299,15 @@ def priorities(store: str | Path = "data/store", comptes: str | Path = "sorties/
 
 def run_pass(passe: str, media_dir: str = "data/media", out: str | None = None, max_n: int | None = None,
              keyframes: str = "data/keyframes", kinds: tuple[str, ...] | None = None,
-             prio: dict[str, int] | None = None) -> dict:
+             prio: dict[str, int] | None = None, platforms: tuple[str, ...] | None = None) -> dict:
     out_p = Path(out or (OCR_OUT if passe == "ocr" else AUDIO_OUT))
     out_p.parent.mkdir(parents=True, exist_ok=True)
     done = _done_ids(out_p)
     manifest = [r for r in read_manifest(Path(media_dir)).values() if r.get("etat") == "ok"]
     kinds = kinds or (("photo", "video", "gif") if passe == "ocr" else ("video",))
     todo = [r for r in manifest if r["kind"] in kinds and r["media_id"] not in done]
+    if platforms:   # ex. la voix de Telegram est confiée au cloud : la passe locale ne fait que X
+        todo = [r for r in todo if r["media_id"].split(":", 1)[0] in platforms]
     confies = Path("data/cloud/confies.txt")
     if passe == "audio" and confies.exists():   # voix confiée au cloud (media/cloud_kit.py) : on ne la refait pas
         skip = set(confies.read_text(encoding="utf-8").split())
@@ -346,13 +348,15 @@ def main() -> None:
     ap.add_argument("--types", help="ex. video,gif (par défaut : tout pour l'OCR, vidéos pour l'audio)")
     ap.add_argument("--store", default="data/store", help="modèle de données : sert à l'ordre de priorité")
     ap.add_argument("--sans-priorite", action="store_true")
+    ap.add_argument("--plateformes", help="ex. x (par défaut : toutes)")
     a = ap.parse_args()
     kinds = tuple(a.types.split(",")) if a.types else None
     prio = None if a.sans_priorite else priorities(a.store)
     if prio:
         import collections
         print("ordre de lecture (priorité : nombre de médias) :", dict(sorted(collections.Counter(prio.values()).items())))
-    print(json.dumps(run_pass(a.passe, a.media_dir, a.out, a.max, kinds=kinds, prio=prio), ensure_ascii=False))
+    print(json.dumps(run_pass(a.passe, a.media_dir, a.out, a.max, kinds=kinds, prio=prio,
+                                     platforms=tuple(a.plateformes.split(",")) if a.plateformes else None), ensure_ascii=False))
 
 
 if __name__ == "__main__":

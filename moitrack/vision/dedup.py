@@ -27,44 +27,48 @@ OUT = Path("data/vision")
 
 
 def frame_matches(kf: pd.DataFrame, emb: np.ndarray, cos: float = 0.93, pdq_max: int = 31,
-                  min_quality: int = 50, max_df: int = 20) -> pd.DataFrame:
+                  min_quality: int = 50, max_df: int = 20, chunk: int = 4096) -> pd.DataFrame:
     """Paires d'images clés concordantes entre médias DIFFÉRENTS (indices de lignes de kf/emb)."""
     import faiss
     ok = np.flatnonzero(kf["pdq_qualite"].to_numpy() >= min_quality)
     media = kf["media_id"].to_numpy()
-    pairs: dict[tuple[int, int], dict] = {}
     if len(ok) < 2:
         return pd.DataFrame(columns=["i", "j", "cos", "pdq"])
+    # Recherche PAR MORCEAUX et filtrage vectorisé (30 nov.) : à 470 000 images clés, les images voisines d'une
+    # même vidéo se ressemblent toutes (des dizaines de millions de résultats) ; on les écarte morceau par
+    # morceau au lieu de les parcourir une à une en Python. Mêmes critères, même résultat (vérifié).
+    med_codes = pd.factorize(media)[0]
+
+    def collect(index, queries, radius, kind):
+        parts = []
+        for s in range(0, len(ok), chunk):
+            lims, dist, ids = index.range_search(queries[s:s + chunk], radius)
+            q = np.repeat(np.arange(s, min(s + chunk, len(ok))), np.diff(lims).astype(np.int64))
+            a, b = ok[q], ok[ids]
+            keep = (a < b) & (med_codes[a] != med_codes[b])
+            parts.append(pd.DataFrame({"i": a[keep], "j": b[keep],
+                                       kind: dist[keep].astype(float if kind == "cos" else int)}))
+        return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["i", "j", kind])
     # 1) DINOv2 : recherche par rayon sur le produit scalaire (vecteurs normalisés = cosinus)
     x = np.ascontiguousarray(emb[ok].astype(np.float32))
     index = faiss.IndexFlatIP(x.shape[1])
     index.add(x)
-    lims, dist, ids = index.range_search(x, cos)
-    for q in range(len(ok)):
-        for k in range(lims[q], lims[q + 1]):
-            a, b = ok[q], ok[ids[k]]
-            if a < b and media[a] != media[b]:
-                pairs.setdefault((a, b), {})["cos"] = float(dist[k])
+    by_cos = collect(index, x, cos, "cos")
     # 2) PDQ : recherche par distance de Hamming
     bits = np.stack([np.frombuffer(bytes.fromhex(h), np.uint8) for h in kf["pdq"].to_numpy()[ok]])
     bindex = faiss.IndexBinaryFlat(256)
     bindex.add(bits)
-    lims, dist, ids = bindex.range_search(bits, pdq_max + 1)
-    for q in range(len(ok)):
-        for k in range(lims[q], lims[q + 1]):
-            a, b = ok[q], ok[ids[k]]
-            if a < b and media[a] != media[b]:
-                pairs.setdefault((a, b), {})["pdq"] = int(dist[k])
-    df = pd.DataFrame([{"i": a, "j": b, "cos": v.get("cos"), "pdq": v.get("pdq")} for (a, b), v in pairs.items()],
-                      columns=["i", "j", "cos", "pdq"])
+    by_pdq = collect(bindex, bits, pdq_max + 1, "pdq")
+    df = by_cos.merge(by_pdq, on=["i", "j"], how="outer")
     if not len(df):
-        return df
-    # 3) images banales : concordent avec trop de médias différents
-    partners: dict[int, set] = defaultdict(set)
-    for a, b in zip(df["i"], df["j"]):
-        partners[a].add(media[b])
-        partners[b].add(media[a])
-    banal = {f for f, s in partners.items() if len(s) > max_df}
+        return pd.DataFrame(columns=["i", "j", "cos", "pdq"])
+    df = df.astype({"i": int, "j": int})
+    df["pdq"] = df["pdq"].astype("Int64")
+    # 3) images banales : concordent avec trop de médias différents (compté sans boucle Python)
+    i, j = df["i"].to_numpy(), df["j"].to_numpy()
+    edges = pd.DataFrame({"frame": np.concatenate([i, j]), "other": np.concatenate([med_codes[j], med_codes[i]])})
+    n_partners = edges.drop_duplicates().groupby("frame").size()
+    banal = set(n_partners.index[n_partners > max_df])
     return df[~df["i"].isin(banal) & ~df["j"].isin(banal)].reset_index(drop=True)
 
 
