@@ -115,15 +115,27 @@ def rate_per_hour(at: pd.Series, window_min: int = 60) -> float:
 @st.fragment(run_every=20)
 def section_jobs():
     st.subheader("Tâches en cours")
-    st.caption(f"Actualisé à {datetime.now():%H:%M:%S} · toutes les 20 s")
+    st.markdown(f"🕒 **Actualisé à {datetime.now():%H:%M:%S}** (toutes les 20 s) — si cette heure ne bouge plus, "
+                "la page a perdu la connexion : la recharger (F5).")
+    now = datetime.now(timezone.utc)
     for j in job_rows():
         tot = max(j["total"], 1)
         pct = min(j["fait"] / tot, 1.0)
         r = rate_per_hour(j["at"])
         reste = max(j["total"] - j["fait"], 0)
-        eta = (f"≈ {reste / r:.1f} h restantes" if r > 0 and reste else "terminé" if not reste else "—")
+        last = pd.to_datetime(j["at"], errors="coerce", utc=True).max()
+        ago = (now - last).total_seconds() / 60 if pd.notna(last) else None
+        if not reste:
+            etat_txt = "✅ terminé"
+        elif j["actif"]:
+            etat_txt = "🟢 en cours"
+        else:
+            etat_txt = "🟠 arrêté (pas terminé)"
+        vu = (f"dernière activité il y a {ago:.0f} min" if ago is not None and ago >= 1
+              else "dernière activité : à l'instant" if ago is not None else "aucune activité enregistrée")
+        eta = f"≈ {reste / r:.1f} h restantes" if r > 0 and reste else ("" if not reste else "vitesse inconnue")
         c1, c2, c3 = st.columns([3, 5, 3])
-        c1.markdown(f"**{j['tache']}**  \n{'🟢 actif' if j['actif'] else '⚪ arrêté'}")
+        c1.markdown(f"**{j['tache']}**  \n{etat_txt} · {vu}")
         c2.progress(pct, text=f"{j['fait']:,} / {j['total']:,} ({pct:.0%})".replace(",", " "))
         c3.markdown(f"{r:,.0f} / heure  \n{eta}".replace(",", " "))
 
