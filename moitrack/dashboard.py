@@ -36,26 +36,48 @@ def mtime(p: str | Path) -> float:
 
 # ---------- lecture des fichiers (mise en cache tant que le fichier ne change pas) ----------
 
-@st.cache_data(show_spinner=False)
-def _jsonl(path: str, _m: float, fields: tuple[str, ...]) -> pd.DataFrame:
-    rows = []
-    p = Path(path)
-    if p.exists():
-        for line in p.open(encoding="utf-8"):
-            try:
-                r = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            rows.append({f: r.get(f) for f in fields})
-    return pd.DataFrame(rows, columns=list(fields))
+@st.cache_resource
+def _incremental() -> dict:
+    """Mémoire partagée de la lecture incrémentale des JSONL (survit aux actualisations)."""
+    import threading
+    return {"lock": threading.Lock(), "files": {}}
 
 
 def jsonl(path: str, *fields: str) -> pd.DataFrame:
-    return _jsonl(path, mtime(path), fields)
+    """Lecture INCRÉMENTALE : seules les lignes ajoutées depuis la dernière actualisation sont lues.
+    Pseudo-champ « n_keyframes » = nombre d'images clés de la ligne (évite de garder les listes en mémoire).
+    (Bug corrigé le 30 nov. : l'ancien cache ignorait la date du fichier — un paramètre commençant par « _ »
+    n'entre pas dans la clé de cache de Streamlit — et affichait donc toujours les mêmes chiffres.)"""
+    mem = _incremental()
+    p = Path(path)
+    if not p.exists():
+        return pd.DataFrame(columns=list(fields))
+    with mem["lock"]:
+        key = (path, fields)
+        ent = mem["files"].get(key)
+        size = p.stat().st_size
+        if ent is None or size < ent["offset"]:      # première lecture, ou fichier réécrit (plus court)
+            ent = {"offset": 0, "rows": []}
+        with p.open("rb") as f:
+            f.seek(ent["offset"])
+            data = f.read()
+        end = data.rfind(b"\n")                       # seulement les lignes complètes
+        if end >= 0:
+            ent["offset"] += end + 1
+            for line in data[:end + 1].decode("utf-8", errors="replace").splitlines():
+                try:
+                    r = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                ent["rows"].append(tuple(len(r.get("keyframes") or []) if f == "n_keyframes" else r.get(f)
+                                         for f in fields))
+        mem["files"][key] = ent
+        return pd.DataFrame(ent["rows"], columns=list(fields))
 
 
-@st.cache_data(show_spinner=False)
-def _parquet(path: str, _m: float, cols: tuple[str, ...] | None) -> pd.DataFrame:
+@st.cache_data(show_spinner=False, max_entries=32)
+def _parquet(path: str, file_mtime: float, cols: tuple[str, ...] | None) -> pd.DataFrame:
+    # file_mtime SANS « _ » : il fait partie de la clé de cache, donc un fichier modifié est relu
     return pd.read_parquet(path, columns=list(cols) if cols else None) if Path(path).exists() else pd.DataFrame()
 
 
@@ -73,34 +95,84 @@ def manifest() -> pd.DataFrame:
     return m.drop_duplicates("media_id", keep="last")
 
 
-def running(pattern: str) -> bool:
+@st.cache_data(ttl=10, show_spinner=False)
+def _cmdlines() -> list[str]:
+    """Lignes de commande des processus, lues UNE fois toutes les 10 s (au lieu d'une fois par tâche)."""
     try:
         import psutil
-        return any(pattern in " ".join(p.info["cmdline"] or []) for p in psutil.process_iter(["cmdline"]))
+        return [" ".join(p.info["cmdline"] or []) for p in psutil.process_iter(["cmdline"])]
     except Exception:
-        return False
+        return []
+
+
+def running(pattern: str) -> bool:
+    return any(pattern in c for c in _cmdlines())
 
 
 # ---------- tâches en cours ----------
 
+def _plat(ids: pd.Series) -> pd.Series:
+    return ids.astype(str).str.split(":").str[0]
+
+
 def job_rows() -> list[dict]:
+    """Une ligne par tâche ; OCR et voix séparés X / Telegram (le lot 3 ne dépend que du côté X)."""
     man = manifest()
     media = parquet("data/store/media.parquet", ("media_id", "platform", "kind")).drop_duplicates("media_id")
     ok = man[man["etat"] == "ok"]
+    ok_p = _plat(ok["media_id"])
     ocr = jsonl("data/media_ocr.jsonl", "media_id", "at")
     aud = jsonl("data/media_audio.jsonl", "media_id", "at")
+    ocr_p, aud_p = _plat(ocr["media_id"]), _plat(aud["media_id"])
     tg = man[man["source"].fillna("").str.startswith("t.me")]
     xm = media[media["platform"] == "x"]
     x_done = man[man["media_id"].isin(set(xm["media_id"])) & man["etat"].isin(["ok", "echec"])]
-    return [
-        {"tache": "Texte lu dans les médias (OCR)", "fait": len(ocr), "total": len(ok), "at": ocr["at"],
-         "actif": running("extract --passe ocr")},
-        {"tache": "Voix des vidéos (transcription)", "fait": len(aud), "total": int((ok["kind"] == "video").sum()),
-         "at": aud["at"], "actif": running("extract --passe audio")},
-        {"tache": "Médias Telegram (pages publiques t.me)", "fait": len(tg),
+    rows = []
+    for p, nom in (("x", "X — lot 3"), ("telegram", "Telegram")):
+        o = ocr[ocr_p == p]
+        a = aud[aud_p == p]
+        rows.append({"tache": f"Texte à l'écran · {nom}", "fait": len(o), "total": int((ok_p == p).sum()),
+                     "at": o["at"], "actif": running("extract --passe ocr")})
+        rows.append({"tache": f"Voix des vidéos · {nom}", "fait": len(a),
+                     "total": int(((ok_p == p) & (ok["kind"] == "video")).sum()), "at": a["at"],
+                     "actif": running("extract --passe audio")})
+    rows += [
+        {"tache": "Médias Telegram (téléchargement t.me)", "fait": len(tg),
          "total": int((media["platform"] == "telegram").sum()), "at": tg["at"], "actif": running("telegram_web")},
         {"tache": "Médias X (téléchargement)", "fait": len(x_done), "total": len(xm), "at": x_done["at"],
          "actif": running("moitrack.media.store")},
+    ]
+    return rows
+
+
+def keyframes_available() -> int:
+    return int(jsonl("data/media_ocr.jsonl", "n_keyframes")["n_keyframes"].sum())
+
+
+def _newer(a: str, b: str) -> bool:
+    return mtime(a) > 0 and mtime(a) >= mtime(b)
+
+
+def lot3_steps(jobs: list[dict]) -> list[tuple[str, bool, str]]:
+    """Chemin vers le lot 3 : chaque étape ✅ / ⏳, déduite des fichiers (rien n'est saisi à la main)."""
+    rows = {r["tache"]: r for r in jobs}
+    o, v = rows["Texte à l'écran · X — lot 3"], rows["Voix des vidéos · X — lot 3"]
+    n_idx = len(parquet("data/vision/keyframes.parquet", ("media_id",)))
+    n_av = keyframes_available()
+    cle = Path("verite_terrain/verification_lot3_cle.csv")
+    return [
+        ("Texte à l'écran des vidéos X", o["fait"] >= o["total"], f"{o['fait']:,} / {o['total']:,}"),
+        ("Voix des vidéos X", v["fait"] >= v["total"], f"{v['fait']:,} / {v['total']:,}"),
+        ("Index visuel à jour", n_idx >= n_av, f"{n_idx:,} / {n_av:,} images clés"),
+        ("« Même vidéo » entre comptes", _newer("data/vision/groupes_medias.parquet", "data/vision/dinov2.npy"),
+         "data/vision/groupes_medias.parquet"),
+        ("« Même texte » (passe finale)", _newer("data/textdup/paires.parquet", "data/vision/dinov2.npy"),
+         "data/textdup/paires.parquet"),
+        ("GNN réentraîné", _newer("data/graph/scores_gnn.csv", "data/textdup/paires.parquet"),
+         "data/graph/scores_gnn.csv"),
+        ("Passage gelé (signature v3.1)", Path("sorties/lot3_gel/comptes.csv").exists(), "sorties/lot3_gel/"),
+        ("Tirage du lot 3 + prompts Claude web", cle.exists(), str(cle)),
+        ("Résultats du lot 3", Path("verite_terrain/verification_lot3_resultats.csv").exists(), "vérification humaine"),
     ]
 
 
@@ -118,7 +190,8 @@ def section_jobs():
     st.markdown(f"🕒 **Actualisé à {datetime.now():%H:%M:%S}** (toutes les 20 s) — si cette heure ne bouge plus, "
                 "la page a perdu la connexion : la recharger (F5).")
     now = datetime.now(timezone.utc)
-    for j in job_rows():
+    jobs = job_rows()
+    for j in jobs:
         tot = max(j["total"], 1)
         pct = min(j["fait"] / tot, 1.0)
         r = rate_per_hour(j["at"])
@@ -127,6 +200,9 @@ def section_jobs():
         ago = (now - last).total_seconds() / 60 if pd.notna(last) else None
         if not reste:
             etat_txt = "✅ terminé"
+        elif j["actif"] and ago is not None and ago > 30:
+            # le même programme traite X puis Telegram : rien d'écrit ici depuis 30 min = il attend son tour
+            etat_txt = "⏸ en attente (le côté X passe d'abord)" if "Telegram" in j["tache"] else "⏸ en attente"
         elif j["actif"]:
             etat_txt = "🟢 en cours"
         else:
@@ -138,6 +214,13 @@ def section_jobs():
         c1.markdown(f"**{j['tache']}**  \n{etat_txt} · {vu}")
         c2.progress(pct, text=f"{j['fait']:,} / {j['total']:,} ({pct:.0%})".replace(",", " "))
         c3.markdown(f"{r:,.0f} / heure  \n{eta}".replace(",", " "))
+    st.markdown("**Chemin vers le lot 3** (chaque étape est déduite des fichiers)")
+    steps = lot3_steps(jobs)
+    nxt = next((i for i, s in enumerate(steps) if not s[1]), None)
+    for i, (nom, done, detail) in enumerate(steps):
+        mark = "✅" if done else ("⏳ **en cours / prochaine**" if i == nxt else "⬜")
+        st.markdown(f"{mark} {nom} — <span style='color:#666'>{detail.replace(',', ' ')}</span>",
+                    unsafe_allow_html=True)
 
 
 # ---------- sections ----------
@@ -275,6 +358,9 @@ def main():
     st.title("moitrack — tableau de bord")
     st.caption("Suivi de l'opération Matriochka · chiffres recalculés à partir des fichiers du projet · "
                "indices pour l'analyste, pas des verdicts")
+    # Filet de sécurité : rechargement COMPLET de la page toutes les 2 min. Si la connexion en direct tombe
+    # (fréquent à travers un tunnel SSH), la page ne reste jamais figée plus de 2 minutes.
+    st.iframe("<script>setTimeout(function(){window.parent.location.reload();}, 120000);</script>", height=1)
     section_tiles()
     st.divider()
     section_jobs()
