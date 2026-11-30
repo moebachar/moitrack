@@ -109,6 +109,7 @@ def run(ocr_path: str = "data/media_ocr.jsonl", out: Path = OUT, batch: int = 32
                 out / "morceaux" / f"kf_{stamp}.parquet", index=False)
             np.save(out / "morceaux" / f"emb_{stamp}.npy", np.vstack(embs).astype(np.float32))
             part += 1
+            print(f"{datetime.now():%H:%M:%S} {n_new} / {len(todo)} images clés indexées", flush=True)
         rows, embs = [], []
     for i in range(0, len(todo), batch):
         chunk = todo.iloc[i:i + batch]
