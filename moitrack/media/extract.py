@@ -261,14 +261,52 @@ def _done_ids(path: Path) -> set[str]:
     return ids
 
 
+def priorities(store: str | Path = "data/store", comptes: str | Path = "sorties/sortie_ref_v2/comptes.csv",
+               gnn: str | Path = "data/graph/scores_gnn.csv", labels: str | Path = "verite_terrain/labels_analyste.csv",
+               top_gnn: int = 500) -> dict[str, int]:
+    """Ordre de lecture (0 = d'abord). Ne change PAS ce qui est lu ni comment : seulement l'ordre.
+    0 : médias des comptes étiquetés (bots ET humains vérifiés, utiles à l'évaluation) ou des posts signalés
+        par un expert ; 1 : photos et gifs (rapides ; les fausses « unes » sont des images) ;
+    2 : vidéos des comptes suspects (alerte ou score des règles ≥ 0,3, ou top du GNN) ;
+    3 : vidéos des chaînes Telegram (centre de diffusion de l'opération) ; 4 : le reste."""
+    import pandas as pd
+    store = Path(store)
+    if not (store / "media.parquet").exists():
+        return {}
+    m = pd.read_parquet(store / "media.parquet", columns=["media_id", "post_id", "account_id", "kind", "platform"])
+    acc = pd.read_parquet(store / "accounts.parquet", columns=["account_id", "handle", "label"])
+    posts = pd.read_parquet(store / "posts.parquet", columns=["post_id", "role"])
+    by_handle = dict(zip(acc["handle"].str.lower(), acc["account_id"]))
+    labelled = set(acc.loc[acc["label"].notna(), "account_id"])
+    if Path(labels).exists():
+        labelled |= {by_handle.get(h) for h in pd.read_csv(labels)["handle"].str.lower()}
+    flagged = set(posts.loc[posts["role"] == "signale_par_expert", "post_id"])
+    suspects: set = set()
+    if Path(comptes).exists():
+        c = pd.read_csv(comptes)
+        suspects |= set(c.loc[(pd.to_numeric(c["score"], errors="coerce") >= 0.3) | c["alerte"].astype(bool), "did"])
+    if Path(gnn).exists():
+        g = pd.read_csv(gnn).nlargest(top_gnn, "score_gnn")
+        suspects |= {by_handle.get(h) for h in g["handle"].str.lower()}
+    prio = pd.Series(4, index=m.index)
+    prio[(m["platform"] == "telegram")] = 3
+    prio[m["account_id"].isin(suspects)] = 2
+    prio[m["kind"].isin(["photo", "gif"])] = 1
+    prio[m["account_id"].isin(labelled) | m["post_id"].isin(flagged)] = 0
+    return prio.groupby(m["media_id"]).min().astype(int).to_dict()   # média partagé : la priorité la plus forte
+
+
 def run_pass(passe: str, media_dir: str = "data/media", out: str | None = None, max_n: int | None = None,
-             keyframes: str = "data/keyframes", kinds: tuple[str, ...] | None = None) -> dict:
+             keyframes: str = "data/keyframes", kinds: tuple[str, ...] | None = None,
+             prio: dict[str, int] | None = None) -> dict:
     out_p = Path(out or (OCR_OUT if passe == "ocr" else AUDIO_OUT))
     out_p.parent.mkdir(parents=True, exist_ok=True)
     done = _done_ids(out_p)
     manifest = [r for r in read_manifest(Path(media_dir)).values() if r.get("etat") == "ok"]
     kinds = kinds or (("photo", "video", "gif") if passe == "ocr" else ("video",))
     todo = [r for r in manifest if r["kind"] in kinds and r["media_id"] not in done]
+    if prio:   # ordre seulement : les plus utiles d'abord ; les médias hors du modèle de données passent en dernier
+        todo.sort(key=lambda r: (prio.get(r["media_id"], 5), {"photo": 0, "gif": 1, "video": 2}.get(r["kind"], 3)))
     worker = Ocr() if passe == "ocr" else Transcriber()
     stats = {"a_faire": len(todo), "traites": 0, "echecs": 0, "secondes": 0.0}
     with out_p.open("a", encoding="utf-8") as f:
@@ -301,9 +339,15 @@ def main() -> None:
     ap.add_argument("--out")
     ap.add_argument("--max", type=int)
     ap.add_argument("--types", help="ex. video,gif (par défaut : tout pour l'OCR, vidéos pour l'audio)")
+    ap.add_argument("--store", default="data/store", help="modèle de données : sert à l'ordre de priorité")
+    ap.add_argument("--sans-priorite", action="store_true")
     a = ap.parse_args()
     kinds = tuple(a.types.split(",")) if a.types else None
-    print(json.dumps(run_pass(a.passe, a.media_dir, a.out, a.max, kinds=kinds), ensure_ascii=False))
+    prio = None if a.sans_priorite else priorities(a.store)
+    if prio:
+        import collections
+        print("ordre de lecture (priorité : nombre de médias) :", dict(sorted(collections.Counter(prio.values()).items())))
+    print(json.dumps(run_pass(a.passe, a.media_dir, a.out, a.max, kinds=kinds, prio=prio), ensure_ascii=False))
 
 
 if __name__ == "__main__":

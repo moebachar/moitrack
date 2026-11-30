@@ -54,3 +54,23 @@ def test_features_attach_to_posts_and_coverage(tmp_path):
     cov = coverage(media, feats, {"m1": {"etat": "ok"}, "m2": {"etat": "ok"}, "m3": {"etat": "echec"}})
     assert cov["disparus_ou_bloques"] == 1 and cov["video"]["avec_voix"] == 1
     assert cov["photo"]["lus_ocr"] == 1 and cov["photo"]["avec_texte_affiche"] == 0
+
+
+def test_priorities_order(tmp_path):
+    """Ordre de lecture : étiquetés / signalés d'abord, puis photos, puis vidéos suspectes, Telegram, le reste."""
+    import pandas as pd
+    from moitrack.media.extract import priorities
+    st = tmp_path / "store"
+    st.mkdir()
+    pd.DataFrame({"media_id": ["m_lab", "m_photo", "m_susp", "m_tg", "m_rest", "m_flag"],
+                  "post_id": ["p1", "p2", "p3", "p4", "p5", "p6"],
+                  "account_id": ["a_lab", "a_x", "a_susp", "tg_c", "a_x", "a_x"],
+                  "kind": ["video", "photo", "video", "video", "video", "video"],
+                  "platform": ["x", "x", "x", "telegram", "x", "x"]}).to_parquet(st / "media.parquet")
+    pd.DataFrame({"account_id": ["a_lab", "a_x", "a_susp", "tg_c"], "handle": ["Lab", "X", "Susp", "chaine"],
+                  "label": [1.0, None, None, None]}).to_parquet(st / "accounts.parquet")
+    pd.DataFrame({"post_id": ["p1", "p2", "p3", "p4", "p5", "p6"],
+                  "role": ["x", "x", "x", "chaine", "x", "signale_par_expert"]}).to_parquet(st / "posts.parquet")
+    pd.DataFrame({"did": ["a_susp"], "score": [0.5], "alerte": [False]}).to_csv(tmp_path / "c.csv", index=False)
+    p = priorities(st, tmp_path / "c.csv", gnn=tmp_path / "absent.csv", labels=tmp_path / "absent.csv")
+    assert p == {"m_lab": 0, "m_flag": 0, "m_photo": 1, "m_susp": 2, "m_tg": 3, "m_rest": 4}
