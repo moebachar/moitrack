@@ -306,6 +306,10 @@ def run_pass(passe: str, media_dir: str = "data/media", out: str | None = None, 
     manifest = [r for r in read_manifest(Path(media_dir)).values() if r.get("etat") == "ok"]
     kinds = kinds or (("photo", "video", "gif") if passe == "ocr" else ("video",))
     todo = [r for r in manifest if r["kind"] in kinds and r["media_id"] not in done]
+    confies = Path("data/cloud/confies.txt")
+    if passe == "audio" and confies.exists():   # voix confiée au cloud (media/cloud_kit.py) : on ne la refait pas
+        skip = set(confies.read_text(encoding="utf-8").split())
+        todo = [r for r in todo if r["media_id"] not in skip]
     if prio:   # ordre seulement : les plus utiles d'abord ; les médias hors du modèle de données passent en dernier
         todo.sort(key=lambda r: (prio.get(r["media_id"], 5), {"photo": 0, "gif": 1, "video": 2}.get(r["kind"], 3)))
     worker = Ocr() if passe == "ocr" else Transcriber()
