@@ -58,12 +58,31 @@ def start_detached(args: list[str], logfile: str) -> None:
                      creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
 
 
+def stop(pattern: str) -> int:
+    import psutil
+    n = 0
+    for p in psutil.process_iter(["cmdline"]):
+        if pattern in " ".join(p.info["cmdline"] or []):
+            try:
+                p.kill()
+                n += 1
+            except psutil.Error:
+                pass
+    return n
+
+
 def wait_extraction(poll_s: int = 300) -> None:
+    paused = False
     while True:
         o, a = remaining_x()
         log(f"attente extraction X : texte à l'écran {o} restants, voix {a} restants")
         if o == 0 and a == 0:
             return
+        if o == 0 and a and not paused and running("extract --passe ocr"):
+            # le texte X est fini : l'OCR passerait aux vidéos Telegram et partagerait la carte avec la voix X
+            # (chemin du lot 3). On la met en pause ; elle reprend à la fin de la chaîne (rien n'est perdu).
+            log(f"texte X terminé : OCR Telegram mis en pause pour laisser la carte à la voix X ({stop('extract --passe ocr')} processus)")
+            paused = True
         if o and not running("extract --passe ocr"):
             log("gardien : passe OCR arrêtée avant la fin → relance")
             start_detached(["moitrack.media.extract", "--passe", "ocr"], "data/extract_ocr.log")
@@ -111,6 +130,9 @@ def main() -> None:
     for name, args in steps:
         if not step(name, args, resume):
             break
+    if not running("extract --passe ocr"):      # la carte est libre : l'OCR des vidéos Telegram reprend
+        log("reprise de l'OCR (vidéos Telegram)")
+        start_detached(["moitrack.media.extract", "--passe", "ocr"], "data/extract_ocr.log")
     resume["fin"] = datetime.now().isoformat(timespec="seconds")
     RESUME.write_text(json.dumps(resume, ensure_ascii=False, indent=1), encoding="utf-8")
     log("=== fin de la chaîne de nuit ===")
