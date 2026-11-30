@@ -48,6 +48,16 @@ Le vérificateur ne connaît ni les familles ni les scores.
    borne HAUTE du contrôle. Avec n = 10, seul un écart net sera concluant : c'est assumé et sera dit tel quel.
 4. Recoupement : pour chaque bot confirmé, quelles familles l'avaient trouvé.
 
+## Préparation avant le gel (consignée par transparence)
+
+- 30 nov. : répétition du pipeline sur toutes les données (`sorties/repetition_v3`) pour vérifier qu'il
+  tourne ; seules les mesures sur les comptes DÉJÀ étiquetés ont été regardées, aucun candidat. Constat :
+  `video_aux_couleurs_d_un_media` touche 9 humains vérifiés sur 58 → signature **v3.1** : ce signe et
+  `tague_des_medias` ne déclenchent plus d'alerte seuls ; `recit_connu` reconnaît les phrases de l'opération
+  USAID du 26 nov. (lues dans la capture d'expert). C'est cette v3.1 qui est gelée.
+- Ce réglage utilise les humains des lots 1–2 : ses chiffres sur ces comptes sont donc optimistes ; seul le
+  lot 3 (comptes neufs) dira s'il tient.
+
 ## Écarts
 
 (vide au moment du gel)

@@ -8,7 +8,7 @@
 # "source" = d'où vient la règle, pour que chaque alerte soit justifiable.
 
 moi: Matriochka
-version: 3   # v3 (30 nov. 2026) ; v2 = signatures/matriochka.yaml, v1 = matriochka_v1.yaml
+version: "3.1"   # v3.1 (30 nov. 2026, avant le gel du lot 3) ; v2 = signatures/matriochka.yaml, v1 = matriochka_v1.yaml
 description: >
   Faux contenus (faux reportages vidéo aux couleurs de médias, fausses captures, faux graffitis)
   publiés par des comptes « semeurs », puis cités par des comptes « citeurs » dans les réponses
@@ -48,8 +48,13 @@ parametres:
   # des élus), vues_anormales (5), amplifie_un_signale (4), reveil_brutal (1). Ils restent dans le score.
   # Ajoutés : tague_des_medias (tags de MÉDIAS et FACT-CHECKERS, pas d'élus) ; meme_video devient robuste
   # (PDQ + DINOv2, banc d'essai : 93 % de rappel au recadrage). À VALIDER sur le lot 3 (comptes neufs).
-  signes_forts: [semeur_d_operation, change_de_role, recit_connu, video_aux_couleurs_d_un_media, meme_video,
-                 tague_des_medias]
+  # v3.1 (30 nov., répétition sur toutes les données, ~20 % des médias lus) : video_aux_couleurs_d_un_media
+  # touche 9 humains vérifiés sur 58 (3 bots sur 10) — des humains partagent de VRAIS extraits de médias ; ni
+  # « texte à l'écran seulement » ni « sans les vidéos re-partagées » ne corrige (9 humains) ; tague_des_medias :
+  # 3 humains. Les deux sortent des signes forts (ils restent dans le score). Seuls recit_connu (2 bots, 0 humain)
+  # et reveil_brutal (2, 0) n'ont touché aucun humain ; reveil_brutal reste hors des signes forts (signe de
+  # comportement : il avait touché @antibot4navalny au lot 2).
+  signes_forts: [semeur_d_operation, change_de_role, recit_connu, meme_video]
 
 regles:
   # --- Compte ---
@@ -167,6 +172,12 @@ regles:
       - "fait partie de son équipe( de campagne)?"
       - "member of (raphaël |raphael )?glucksmann(['’]s)? (presidential )?campaign"
       - "(damages?|negative impact on) (raphaël |raphael )?glucksmann(['’]s)? reputation"
+      # Opération « USAID / présidentielle 2027 » (Antibot4Navalny, 26 nov. 2026, x.com/antibot4navalny/status/
+      # 2126085379837325703) : phrases lues dans les fausses vidéos de la capture (verite_terrain/references_visuelles/
+      # HYFehi4WkAAutii.jpg). Seulement l'anglais, tel que montré : aucune traduction inventée.
+      - "links between (gabriel )?attal,? (raphaël |raphael )?glucksmann,? and (édouard |edouard )?philippe"
+      - "candidates loyal to (emmanuel )?macron"
+      - "aligned with the interests of the u\\.? ?s\\.? democratic party"
 
   - id: video_aux_couleurs_d_un_media
     famille: contenu

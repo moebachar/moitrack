@@ -206,3 +206,20 @@ les 14 212 médias X du modèle ont tous retrouvé leur état. `data/store` est 
 multi-plateforme (X + Telegram + Bluesky ; ancien : `data/store_x_29nov_anciens_ids`). Extraction et
 téléchargements relancés, reprise vérifiée (0 média traité deux fois). 69 tests.
 Telegram : 206 vidéos sur ~930 traitées sont trop grosses pour l'aperçu public (miniature seule).
+
+## Préparation du lot 3 (30 nov., après-midi)
+
+- **Protocole figé avant tout calcul** (`docs/protocole_lot3.md`, commit bfa9f0c) : familles v3, GNN, image,
+  contrôle au hasard ; critère de succès décidé d'avance. Constructeur : `moitrack/lot3.py` (testé).
+- **Extraction par priorité** : étiquetés → photos → vidéos suspectes → Telegram → reste (12 282 photos
+  attendaient derrière ~3 000 vidéos peu utiles). Ce qui est lu ne change pas, seulement l'ordre.
+- **Le GNN ne voyait pas le contenu lu** : les posts du modèle unifié n'avaient pas de `media_text` ; corrigé
+  (2 179 posts avec texte de média à cette heure). Cache des plongements reconnu par empreinte du contenu.
+- **Répétition du pipeline v3** (67 381 posts X, 48 947 comptes, 12 étapes sans erreur, détection 32 min) :
+  export 348 comptes dont 296 avec preuves sourcées. Sur les comptes étiquetés : la v3 met en alerte 11 humains
+  vérifiés pour 2 bots. Cause : `video_aux_couleurs_d_un_media` (9 humains / 58, 3 bots / 10) — avec plus de
+  vidéos lues, on voit que de vrais humains partagent de VRAIS extraits de médias ; ni « écran seulement » ni
+  « sans vidéos re-partagées » n'y change rien. Seuls `recit_connu` (2/0) et `reveil_brutal` (2/0) ne touchent
+  aucun humain. → **v3.1** : ce signe et `tague_des_medias` ne déclenchent plus d'alerte seuls ; `recit_connu`
+  reconnaît l'opération USAID du 26 nov. (phrases lues dans la capture d'expert, anglais seulement).
+  Leçon : « 0 humain » sur un signe de contenu ne valait que pour le peu de médias lus à l'époque.
