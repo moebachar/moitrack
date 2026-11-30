@@ -86,3 +86,8 @@ Le message est souvent DANS la vidéo, pas dans le texte du post.
 ## Conventions
 Répondre en français, simplement. Ne rien inventer : citer la source (rapport, page) de chaque règle.
 Ce sont des indices, pas des verdicts : l'analyste décide.
+
+## Dépôt et rangement
+Dépôt git PRIVÉ : https://github.com/moebachar/moitrack (branche main). Jamais de secrets ni de données
+collectées dans git (.gitignore : config/acces.local, *.session, data/x_accounts.db, data/, tools/, sorties/).
+Sorties des passages : `sorties/<nom>/` (ancien sortie_* à la racine) ; KPI par passage : `runs/`.
