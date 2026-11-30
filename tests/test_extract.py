@@ -73,4 +73,4 @@ def test_priorities_order(tmp_path):
                   "role": ["x", "x", "x", "chaine", "x", "signale_par_expert"]}).to_parquet(st / "posts.parquet")
     pd.DataFrame({"did": ["a_susp"], "score": [0.5], "alerte": [False]}).to_csv(tmp_path / "c.csv", index=False)
     p = priorities(st, tmp_path / "c.csv", gnn=tmp_path / "absent.csv", labels=tmp_path / "absent.csv")
-    assert p == {"m_lab": 0, "m_flag": 0, "m_photo": 1, "m_susp": 2, "m_tg": 3, "m_rest": 4}
+    assert p == {"m_lab": 0, "m_flag": 0, "m_photo": 1, "m_susp": 2, "m_rest": 3, "m_tg": 4}

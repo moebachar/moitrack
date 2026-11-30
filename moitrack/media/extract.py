@@ -268,7 +268,8 @@ def priorities(store: str | Path = "data/store", comptes: str | Path = "sorties/
     0 : médias des comptes étiquetés (bots ET humains vérifiés, utiles à l'évaluation) ou des posts signalés
         par un expert ; 1 : photos et gifs (rapides ; les fausses « unes » sont des images) ;
     2 : vidéos des comptes suspects (alerte ou score des règles ≥ 0,3, ou top du GNN) ;
-    3 : vidéos des chaînes Telegram (centre de diffusion de l'opération) ; 4 : le reste."""
+    3 : autres vidéos X (dont les comptes neufs de la boule 3 : population du lot 3) ; 4 : vidéos Telegram
+        (utiles au lien entre plateformes, pas au lot 3)."""
     import pandas as pd
     store = Path(store)
     if not (store / "media.parquet").exists():
@@ -288,8 +289,8 @@ def priorities(store: str | Path = "data/store", comptes: str | Path = "sorties/
     if Path(gnn).exists():
         g = pd.read_csv(gnn).nlargest(top_gnn, "score_gnn")
         suspects |= {by_handle.get(h) for h in g["handle"].str.lower()}
-    prio = pd.Series(4, index=m.index)
-    prio[(m["platform"] == "telegram")] = 3
+    prio = pd.Series(3, index=m.index)
+    prio[(m["platform"] == "telegram")] = 4
     prio[m["account_id"].isin(suspects)] = 2
     prio[m["kind"].isin(["photo", "gif"])] = 1
     prio[m["account_id"].isin(labelled) | m["post_id"].isin(flagged)] = 0
