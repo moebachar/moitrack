@@ -5,7 +5,7 @@
 | Interface | React + TypeScript, construit avec Vite | standard des produits web pros ; la maquette Claude Design s'y transpose presque directement |
 | Style et composants | Tailwind CSS + shadcn/ui | composants soignés (tableaux, panneaux, onglets, dialogues), personnalisables par le design |
 | Tableaux | TanStack Table | file d'alertes : tri, filtres, milliers de lignes |
-| Graphiques | shadcn/ui Charts (sur Recharts) | même système de design que le reste de l'interface ; Apache ECharts gardé en réserve, seulement pour une frise très dense |
+| Graphiques | Apache ECharts | frises, activité dans le temps, comparaisons ; tient les gros volumes ; thème réglé sur le système de design |
 | Graphe | Sigma.js + Graphology | réseau interactif fluide (rendu WebGL) avec des milliers de nœuds |
 | Données et navigation | TanStack Query + React Router | chargement, cache, liens entre pages |
 | Serveur | FastAPI (Python) | lit directement les données du projet (Parquet, JSON, médias), comme le reste du pipeline |
