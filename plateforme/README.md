@@ -21,6 +21,19 @@ cd plateforme\web ; npm install ; npm run build
 
 Pour développer l'interface avec rechargement à chaud : `npm run dev` (http://localhost:5173, l'API reste sur 8600).
 
+## Lien public pour le jury (démonstration)
+
+Un lien https via Cloudflare, sans rien installer côté jury. Les données restent sur cette machine.
+
+1. Une seule fois : `winget install --id Cloudflare.cloudflared`
+2. Arrêter le serveur s'il tourne déjà, puis :
+   `powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code "votre-code"`
+3. Donner au jury le lien `https://….trycloudflare.com` affiché, et le code.
+
+Les visiteurs du lien saisissent le code une fois (gardé 7 jours dans leur navigateur), puis consultent en
+**lecture seule** (`MOITRACK_ECRITURE_PUBLIQUE=1` pour les laisser donner des avis). L'équipe en local n'est pas
+concernée. Le lien change à chaque lancement : le lancer le jour de la démo et laisser la fenêtre ouverte.
+
 ## D'où viennent les données
 
 | Page | Source (lecture seule) |

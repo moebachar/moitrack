@@ -91,7 +91,7 @@ function Recherche({ id }: { id: string }) {
 
 function Profil() {
   const { session, profil, setProfil } = useCtx();
-  const moi = session?.equipe.find((m) => m.id === profil);
+  const moi = session?.moi ?? null;   // le profil appliqué par le serveur (Lecteur pour un visiteur du lien public)
   return (
     <Menu.Root>
       <Menu.Trigger asChild>

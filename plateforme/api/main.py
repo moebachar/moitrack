@@ -18,10 +18,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import base, config, ia
+from . import acces, base, config, ia
 from .donnees import Donnees, _iso, _num, _txt
 
 app = FastAPI(title="moitrack — plateforme", docs_url="/api/docs", openapi_url="/api/openapi.json")
+acces.installer(app)      # lien public : code d'accès + lecture seule (voir acces.py)
 D = Donnees()
 
 LIB_STATUT = {"nouveau": "Nouveau", "en_cours": "En cours", "a_trancher": "À trancher", "decide": "Décidé"}
@@ -33,7 +34,12 @@ def equipe() -> list[dict]:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+VISITEUR = {"id": "visiteur", "nom": "Visiteur", "role": "Lecteur"}
+
+
 def qui(x_analyste: str | None) -> dict | None:
+    if acces.lecture_seule():          # visiteur du lien public : toujours Lecteur, quoi qu'il choisisse
+        return next((m for m in equipe() if m.get("role") == "Lecteur"), VISITEUR)
     if not x_analyste:
         return None
     ident = unquote(x_analyste)
