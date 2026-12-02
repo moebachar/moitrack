@@ -29,15 +29,9 @@ Cloudflare ne passe pas sur le réseau du labo : il exige le port 7844, bloqué 
 Une seule fois :
 1. Créer un compte gratuit sur https://dashboard.ngrok.com/signup ; y copier son *Authtoken* et réserver le
    domaine fixe gratuit (menu *Domains*, du type `xxxx.ngrok-free.app`).
-2. Télécharger ngrok dans `tools
-grok\` (hors de git) :
-   `Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip -OutFile tools
-grok.zip ; Expand-Archive tools
-grok.zip tools
-grok -Force`
-3. `tools
-grok
-grok.exe config add-authtoken <votre-jeton>` (le jeton ne doit jamais être partagé ni commité).
+2. Télécharger ngrok dans `tools\ngrok\` (hors de git) :
+   `Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip -OutFile tools\ngrok.zip ; Expand-Archive tools\ngrok.zip tools\ngrok -Force`
+3. `tools\ngrok\ngrok.exe config add-authtoken <votre-jeton>` (le jeton ne doit jamais être partagé ni commité).
 
 Le jour de la démo (après avoir arrêté le serveur s'il tourne) :
 `powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code "votre-code" -Domaine "xxxx.ngrok-free.app"`
