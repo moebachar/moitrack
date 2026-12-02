@@ -23,16 +23,29 @@ Pour développer l'interface avec rechargement à chaud : `npm run dev` (http://
 
 ## Lien public pour le jury (démonstration)
 
-Un lien https via Cloudflare, sans rien installer côté jury. Les données restent sur cette machine.
+Un lien https via **ngrok**, sans rien installer côté jury ; les données restent sur cette machine. (Le tunnel
+Cloudflare ne passe pas sur le réseau du labo : il exige le port 7844, bloqué ; ngrok passe par le port 443.)
 
-1. Une seule fois : `winget install --id Cloudflare.cloudflared`
-2. Arrêter le serveur s'il tourne déjà, puis :
-   `powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code "votre-code"`
-3. Donner au jury le lien `https://….trycloudflare.com` affiché, et le code.
+Une seule fois :
+1. Créer un compte gratuit sur https://dashboard.ngrok.com/signup ; y copier son *Authtoken* et réserver le
+   domaine fixe gratuit (menu *Domains*, du type `xxxx.ngrok-free.app`).
+2. Télécharger ngrok dans `tools
+grok\` (hors de git) :
+   `Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip -OutFile tools
+grok.zip ; Expand-Archive tools
+grok.zip tools
+grok -Force`
+3. `tools
+grok
+grok.exe config add-authtoken <votre-jeton>` (le jeton ne doit jamais être partagé ni commité).
 
-Les visiteurs du lien saisissent le code une fois (gardé 7 jours dans leur navigateur), puis consultent en
-**lecture seule** (`MOITRACK_ECRITURE_PUBLIQUE=1` pour les laisser donner des avis). L'équipe en local n'est pas
-concernée. Le lien change à chaque lancement : le lancer le jour de la démo et laisser la fenêtre ouverte.
+Le jour de la démo (après avoir arrêté le serveur s'il tourne) :
+`powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code "votre-code" -Domaine "xxxx.ngrok-free.app"`
+puis donner au jury `https://xxxx.ngrok-free.app` et le code.
+
+Les visiteurs du lien saisissent le code une fois (gardé 7 jours), puis consultent en **lecture seule**
+(`MOITRACK_ECRITURE_PUBLIQUE=1` pour les laisser donner des avis). L'équipe en local n'est pas concernée. Offre
+gratuite de ngrok : à la première visite, une page d'avertissement de ngrok demande de cliquer sur « Visit Site ».
 
 ## D'où viennent les données
 

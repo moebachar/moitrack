@@ -1,7 +1,8 @@
-"""Accès par le lien public (tunnel Cloudflare) : code d'accès demandé une fois, et lecture seule.
+"""Accès par le lien public (tunnel ngrok ou Cloudflare) : code d'accès demandé une fois, et lecture seule.
 
-Le tunnel transmet chaque requête avec l'en-tête « Cf-Connecting-Ip » : c'est ainsi qu'on distingue un visiteur
-venu d'internet (le jury) d'un membre de l'équipe sur la machine ou le réseau local, qui n'est pas concerné.
+Un tunnel transmet chaque requête avec des en-têtes de relais (X-Forwarded-For, Cf-Connecting-Ip…) et l'adresse
+publique dans « Host » : c'est ainsi qu'on distingue un visiteur venu d'internet (le jury) de l'équipe sur cette
+machine (http://localhost:8600), qui n'est pas concernée.
 
     MOITRACK_CODE_ACCES=<code>        code demandé aux visiteurs du lien public (sans lui, le lien public est refusé)
     MOITRACK_ECRITURE_PUBLIQUE=1      autoriser les visiteurs à donner des avis (désactivé par défaut)
@@ -27,8 +28,17 @@ def _jeton() -> str:
     return hashlib.sha256(("moitrack|" + CODE).encode()).hexdigest()
 
 
+LOCAUX = {"127.0.0.1", "localhost", "[::1]"}
+
+
 def externe(request: Request) -> bool:
-    return "cf-connecting-ip" in request.headers
+    """Vrai pour un visiteur venu par un tunnel (ngrok, Cloudflare) : en-têtes de relais, ou adresse publique dans
+    « Host ». Le serveur n'écoute que sur 127.0.0.1 : sans tunnel, seule cette machine peut l'atteindre."""
+    h = request.headers
+    if "cf-connecting-ip" in h or "x-forwarded-for" in h or "ngrok-trace-id" in h:
+        return True
+    hote = (h.get("host") or "").rsplit(":", 1)[0].lower()
+    return hote not in LOCAUX
 
 
 def lecture_seule() -> bool:
