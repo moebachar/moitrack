@@ -10,12 +10,12 @@ import { api, lienCompte } from "../lib/api";
 import { useCtx } from "../lib/contexte";
 import { arobase, nomPlateforme } from "../lib/format";
 import type { Groupe } from "../lib/types";
-import { Bouton, Carte, Chargement, Erreur, IconeFermer, Page, TitrePage } from "../components/ui";
+import { BandeauTitre, Bouton, Carte, Chargement, Erreur, IconeFermer, Page } from "../components/ui";
 
 interface Noeud { id: string; pseudo: string; alerte: boolean; groupe: number | null; etiquette: number | null; score: number; plateforme: string; degre: number }
 interface Lien { source: string; cible: string; types: string[] }
 
-const SIGNALE = "#155E75", LIE = "#7C848E", ARETE = "#CDD2D8";
+const SIGNALE = "#1F2D8F", LIE = "#858585", ARETE = "#CECECE";
 
 export default function Reseau() {
   const { plateforme } = useCtx();
@@ -51,7 +51,7 @@ export default function Reseau() {
   useEffect(() => {
     if (!graphe || !boite.current) return;
     const s = new Sigma(graphe, boite.current, {
-      labelFont: "Inter Variable, Inter, sans-serif", labelSize: 12, labelWeight: "500", labelColor: { color: "#1A1D21" },
+      labelFont: "Public Sans Variable, Public Sans, Arial, sans-serif", labelSize: 12, labelWeight: "500", labelColor: { color: "#161616" },
       // grille de noms plus large : moins de noms qui se chevauchent (le survol et le clic montrent toujours le nom)
       labelRenderedSizeThreshold: 6, labelDensity: 0.35, labelGridCellSize: 140,
       defaultEdgeColor: ARETE, zIndex: true,
@@ -84,12 +84,12 @@ export default function Reseau() {
       if (!voisins || !choisi) return attr;
       if (n === choisi) return { ...attr, size: (attr.size as number) + 3, highlighted: true, zIndex: 2 };
       if (voisins.has(n)) return { ...attr, zIndex: 1, label: attr.nom as string };
-      return { ...attr, color: "#DDE1E6", label: "" };
+      return { ...attr, color: "#DDDDDD", label: "" };
     });
     s.setSetting("edgeReducer", (e, attr) => {
       if (!voisins || !choisi) return attr;
       const [a, b] = graphe.extremities(e);
-      return a === choisi || b === choisi ? { ...attr, color: SIGNALE, size: 2, zIndex: 1 } : { ...attr, color: "#EEF0F3" };
+      return a === choisi || b === choisi ? { ...attr, color: SIGNALE, size: 2, zIndex: 1 } : { ...attr, color: "#EEEEEE" };
     });
     // NB : plus de déplacement automatique de la caméra au clic (recette du 2 déc. : il envoyait la vue hors du
     // graphe, zone blanche) ; s.refresh() redessine avec la mise en évidence
@@ -108,21 +108,22 @@ export default function Reseau() {
   const liens = n && graphe?.hasNode(n.id) ? graphe.degree(n.id) : 0;
   const nbSignales = data?.noeuds.filter((x) => x.alerte).length ?? 0;
   return (
+    <>
+    <BandeauTitre rubrique="reseau" titre="Réseau" ariane={[{ lib: "Accueil", vers: "/" }, { lib: "Réseau" }]}
+      sous={data ? `${nbSignales} comptes signalés et les comptes qui leur sont reliés (réponses, citations, même publication poussée). Cliquez sur un point ; zoom avec les boutons + et −.` : " "} />
     <Page>
-      <TitrePage titre="Réseau"
-        sous={data ? `${nbSignales} comptes signalés et les comptes qui leur sont reliés (réponses, citations, même publication poussée). Cliquez sur un point ; zoom avec les boutons + et −.` : " "} />
       {isLoading && <Chargement texte="Calcul de la disposition du graphe…" />}
       {error && <Erreur erreur={error} />}
       {data && (
         <Carte className="overflow-hidden" aria-label="Graphe des comptes liés">
-          <div className="flex flex-wrap items-center gap-6 border-b border-bord px-5 py-3.5 text-[13px] text-second">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-bord px-4 py-3.5 text-[13px] text-second sm:px-5">
             <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 rounded-full bg-accent" />Compte signalé</span>
             <span className="flex items-center gap-2"><span className="h-[9px] w-[9px] rounded-full" style={{ background: LIE }} />Compte lié</span>
             <span className="flex items-center gap-2"><span className="w-5 border-t-[1.5px]" style={{ borderColor: ARETE }} />Répond, cite ou pousse la même publication</span>
           </div>
-          <div ref={cadre} className="relative h-[640px]">
+          <div ref={cadre} className="relative h-[460px] sm:h-[640px]">
             <div ref={boite} className="absolute inset-0" />
-            <div role="group" aria-label="Zoom" className="absolute bottom-4 left-4 flex flex-col overflow-hidden rounded-md border border-bord bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
+            <div role="group" aria-label="Zoom" className="absolute bottom-4 left-4 flex flex-col overflow-hidden border border-bord bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
               <button aria-label="Zoomer" onClick={() => camera("plus")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 border-b border-bord bg-surface text-lg text-second hover:bg-puce">+</button>
               <button aria-label="Dézoomer" onClick={() => camera("moins")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 border-b border-bord bg-surface text-lg text-second hover:bg-puce">−</button>
               <button aria-label="Recentrer le graphe" title="Recentrer" onClick={() => camera("centre")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 bg-surface text-second hover:bg-puce">
@@ -131,7 +132,7 @@ export default function Reseau() {
             </div>
             {n && (
               <div role="region" aria-label="Compte sélectionné"
-                className="absolute top-4 right-4 box-border flex w-[280px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-lg border border-bord bg-surface px-[18px] py-4 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
+                className="absolute top-4 right-4 box-border flex w-[280px] max-w-[calc(100%-32px)] flex-col gap-3 border border-bord bg-surface px-[18px] py-4 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-[15px] font-semibold">{arobase(n.pseudo, n.plateforme)}</div>
@@ -141,7 +142,7 @@ export default function Reseau() {
                       {n.etiquette === 1 ? " · bot confirmé" : n.etiquette === 0 ? " · humain vérifié" : ""}
                     </div>
                   </div>
-                  <button aria-label="Fermer" onClick={() => setChoisi(null)} className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-surface hover:bg-puce"><IconeFermer /></button>
+                  <button aria-label="Fermer" onClick={() => setChoisi(null)} className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border-0 bg-surface hover:bg-puce"><IconeFermer /></button>
                 </div>
                 <Bouton variante="primaire" onClick={() => nav(lienCompte(n.id))}>Ouvrir la fiche</Bouton>
               </div>
@@ -150,5 +151,6 @@ export default function Reseau() {
         </Carte>
       )}
     </Page>
+    </>
   );
 }

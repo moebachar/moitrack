@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, urlMedia } from "../lib/api";
 import { dateHeure } from "../lib/format";
 import type { ReponseIA } from "../lib/types";
-import { Bouton, Carte, IconeInfo, MentionIA, Page, Renvoi, TitrePage, cn } from "../components/ui";
+import { BandeauTitre, Bouton, Carte, Encart, IconeInfo, MentionIA, Page, Renvoi, cn } from "../components/ui";
 
 type Etat = { disponible: boolean; occupee: boolean; delai_s: number; message: string | null };
 type Exemple = { q: string; sous: string; prete: boolean };
@@ -25,19 +25,19 @@ function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
   const sources = r.sources ?? [];
   const lien = (n: number) => sources.find((s) => s.n === n)?.lien;
   return (
-    <article aria-label={titre ?? "Réponse de l'IA"} className="flex flex-col gap-5 rounded-lg border border-bord bg-surface px-7 py-6">
+    <article aria-label={titre ?? "Réponse de l'IA"} className="flex flex-col gap-5 border border-bord bg-surface px-4 py-6 sm:px-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         {r.titre ? <div><h2 className="m-0 text-xl leading-7 font-semibold">{r.titre}</h2>{r.sous && <div className="mt-0.5 text-sm text-discret">{r.sous}</div>}</div>
           : <span className="text-sm font-semibold text-second">Réponse</span>}
         <MentionIA />
       </div>
       {r.media && (
-        <div className="h-[220px] max-w-[420px] shrink-0 overflow-hidden rounded-lg border border-bord bg-[#1A1D21]">
+        <div className="h-[220px] max-w-[420px] shrink-0 overflow-hidden border border-bord bg-[#161616]">
           <video src={urlMedia(r.media)} poster={urlMedia(r.media, true)} controls preload="none" className="h-full w-full object-contain" />
         </div>
       )}
       {r.champs && r.champs.length > 0 && (
-        <dl className="m-0 grid grid-cols-[180px_minmax(0,1fr)] overflow-hidden rounded-lg border border-bord">
+        <dl className="m-0 grid grid-cols-1 sm:grid-cols-[180px_minmax(0,1fr)] overflow-hidden border border-bord">
           {r.champs.map((c) => (
             <div key={c.nom} className="contents">
               <dt className="border-b border-bord bg-page px-4 py-3 text-[13px] font-medium text-second">{c.nom}</dt>
@@ -54,9 +54,9 @@ function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
       {sources.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="m-0 text-sm font-semibold">Sources <span className="font-medium text-discret">· {sources.length} source{sources.length > 1 ? "s" : ""}</span></h3>
-          <div className="rounded-lg border border-bord p-1">
+          <div className="border border-bord p-1">
             {sources.map((s) => (
-              <Link key={s.n} to={s.lien} className="grid grid-cols-[24px_104px_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-3 py-2.5 no-underline hover:bg-survol">
+              <Link key={s.n} to={s.lien} className="grid grid-cols-[24px_minmax(0,1fr)] sm:grid-cols-[24px_104px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 no-underline hover:bg-survol">
                 <span className="flex h-5 w-5 items-center justify-center rounded bg-accent-clair text-[11px] font-semibold text-accent">{s.n}</span>
                 <span className="text-[13px] text-discret">{s.type}</span>
                 <span className="truncate text-sm font-medium text-accent">{s.titre}</span>
@@ -132,23 +132,23 @@ export default function IA() {
   const prete = (cle: string) => liste.data?.syntheses.find((s) => s.cle === cle)?.prete;
 
   return (
-    <Page className="gap-5">
-      <TitrePage titre="Questions et synthèses" sous="Posez une question en français sur les données. Chaque réponse cite ses sources."
-        droite={
-          <span className="inline-flex h-8 items-center gap-2 rounded-full border border-bord bg-surface px-3 text-[13px] text-second">
+    <>
+    <BandeauTitre rubrique="ia" titre="Questions et synthèses" ariane={[{ lib: "Accueil", vers: "/" }, { lib: "IA" }]}
+      sous="Posez une question en français sur les données. Chaque réponse cite ses sources."
+      actions={
+          <span className="inline-flex min-h-8 items-center gap-2 rounded-[16px] border border-bord bg-surface px-3 py-1 text-[13px] text-second">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
             IA locale : les données restent sur cette machine
           </span>} />
-      <div role="note" className="flex items-center gap-2.5 rounded-md bg-note px-3.5 py-2.5 text-sm leading-[22px] text-second">
-        <IconeInfo taille={16} /><span>Les réponses et les synthèses sont des suggestions de l'IA, à vérifier avant toute décision.</span>
-      </div>
+    <Page className="gap-5">
+      <Encart>Les réponses et les synthèses sont des suggestions de l'IA, à vérifier avant toute décision.</Encart>
       {indisponible && (
-        <div className="rounded-md border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
+        <div className="border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
           <strong className="font-semibold text-texte">IA indisponible.</strong> {etat.data?.message} Les réponses déjà calculées restent lisibles.
         </div>
       )}
       {!indisponible && etat.data?.occupee && !enCours && (
-        <div className="rounded-md border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
+        <div className="border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
           <strong className="font-semibold text-texte">IA occupée.</strong> Une autre question est en cours de calcul. Les réponses marquées « prête » s'affichent tout de suite.
         </div>
       )}
@@ -160,7 +160,7 @@ export default function IA() {
             <textarea id="question-ia" rows={2} value={texte} onChange={(e) => setTexte(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!enCours) poser(texte); } }}
               placeholder="Par exemple : Pourquoi ce compte est-il signalé ?"
-              className="box-border w-full resize-y rounded-md border border-bord-fort px-3 py-2.5 text-[15px] leading-6 text-texte" />
+              className="champ box-border w-full resize-y px-3 py-2.5 text-[15px] leading-6 text-texte" />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[13px] text-discret">Entrée pour envoyer · une nouvelle question peut prendre jusqu'à {etat.data?.delai_s ?? 90} secondes</span>
               <Bouton variante="primaire" disabled={!texte.trim() || enCours || !!indisponible} onClick={() => poser(texte)}>Envoyer</Bouton>
@@ -173,7 +173,7 @@ export default function IA() {
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
                 {exemples.data?.exemples.map((e) => (
                   <button key={e.q} disabled={!!indisponible && !e.prete} onClick={() => poser(e.q)}
-                    className="flex cursor-pointer flex-col gap-1 rounded-lg border border-bord bg-surface px-4 py-3.5 text-left text-texte hover:border-accent disabled:cursor-not-allowed disabled:opacity-60">
+                    className="flex cursor-pointer flex-col gap-1 border border-bord bg-surface px-4 py-3.5 text-left text-texte hover:bg-page disabled:cursor-not-allowed disabled:opacity-60">
                     <span className="text-[15px] leading-[22px] font-medium">« {e.q} »</span>
                     <span className="text-[13px] text-discret">{e.sous}{e.prete ? " · réponse prête" : ""}</span>
                   </button>
@@ -206,22 +206,24 @@ export default function IA() {
 
         <aside aria-labelledby="titre-syntheses" className="flex min-w-0 flex-[1_1_320px] flex-col gap-3">
           <div>
-            <h2 id="titre-syntheses" className="m-0 text-base leading-6 font-semibold">Synthèses prêtes</h2>
+            <h2 id="titre-syntheses" className="m-0 text-xl leading-7 font-bold">Synthèses prêtes</h2>
             <p className="m-0 mt-0.5 text-sm leading-[21px] text-second">Faites une fois par analyse, puis gardées.</p>
           </div>
           {liste.data?.syntheses.map((s) => {
             const actif = synth === s.cle;
+            const liseret = { passage: "#A1559A", groupe: "#4A63A6", video: "#E0703F" }[s.cle] ?? "#1F2D8F";
             return (
               <button key={s.cle} aria-pressed={actif} disabled={enCours || (!s.prete && !!indisponible)} onClick={() => lire(s.cle)}
-                className={cn("flex cursor-pointer flex-col gap-1 rounded-lg border px-[18px] py-4 text-left text-texte disabled:cursor-not-allowed disabled:opacity-70",
-                  actif ? "border-accent bg-accent-clair" : "border-bord bg-surface hover:border-accent")}>
+                style={{ borderTop: `4px solid ${liseret}` }}
+                className={cn("flex cursor-pointer flex-col gap-1 border px-[18px] py-4 text-left text-texte disabled:cursor-not-allowed disabled:opacity-70",
+                  actif ? "border-accent bg-accent-clair" : "border-bord bg-surface hover:bg-page")}>
                 <span className="text-[15px] leading-[22px] font-semibold">{s.titre}</span>
                 <span className="text-sm leading-[21px] text-second">{s.desc}</span>
                 <span className="text-xs text-discret">{s.prete ? "Prête" : `À rédiger par l'IA (jusqu'à ${etat.data?.delai_s ?? 90} s)`}</span>
               </button>
             );
           })}
-          <div className="mt-2 flex flex-col gap-2 rounded-lg border border-bord bg-surface px-[18px] py-4">
+          <div className="mt-2 flex flex-col gap-2 border border-bord bg-surface px-[18px] py-4">
             <div className="text-sm font-semibold">Comment l'IA répond</div>
             <ul className="m-0 flex list-disc flex-col gap-1 pl-[18px] text-sm leading-[22px] text-second">
               <li>Elle cherche seulement dans les données de moitrack.</li>
@@ -232,5 +234,6 @@ export default function IA() {
         </aside>
       </div>
     </Page>
+    </>
   );
 }

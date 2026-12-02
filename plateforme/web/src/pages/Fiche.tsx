@@ -4,10 +4,11 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, lienCompte, urlMedia } from "../lib/api";
+import { BandeauFiche } from "../components/Pictos";
 import { useCtx } from "../lib/contexte";
 import { arobase, date, dateHeure, nombre } from "../lib/format";
 import type { Fiche as TFiche, Publication, Raison, Suivi } from "../lib/types";
-import { BadgePlateforme, BadgeStatut, Bouton, Carte, Chargement, Erreur, Etiquette, LienTexte, MentionIA, Page,
+import { BadgePlateforme, BadgeStatut, Bouton, Carte, FilAriane, Tag, Chargement, Erreur, Etiquette, LienTexte, MentionIA, Page,
   Panneau, Repliable, cn } from "../components/ui";
 
 const OPTIONS = [
@@ -37,12 +38,14 @@ const LIB_RETENU: Record<string, string> = {
 // Source lisible : sans chemins de code ni noms d'algorithmes (le texte complet reste dans l'info-bulle)
 const sourceLisible = (t: string) =>
   t.replace(/\s*\((?:[^()]*\/)?[\w.]+\.py\)/g, "").replace(/\s*[;,]?\s*[^;,]*\b[\w./-]+\.py\b/g, "").replace(/empreintes?\s+PDQ\s*\+\s*DINOv2/gi, "comparaison des images")
+    .replace(/\s*\([^()]*\b(PDQ|DINOv2|GNN|PageRank)\b[^()]*\)/gi, "")
+    .replace(/empreintes?\s+PDQ(\s*\(Meta\))?/gi, "comparaison des images")
     .replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
 const MAX_RAISONS = 5;
 
 function Media({ id, type, className }: { id: string; type?: string; className?: string }) {
   return type === "video"
-    ? <video src={urlMedia(id)} poster={urlMedia(id, true)} controls preload="none" className={cn("h-full w-full bg-[#1A1D21] object-contain", className)} />
+    ? <video src={urlMedia(id)} poster={urlMedia(id, true)} controls preload="none" className={cn("h-full w-full bg-[#161616] object-contain", className)} />
     : <img src={urlMedia(id)} alt="Média publié par le compte" loading="lazy" className={cn("h-full w-full bg-grille object-contain", className)} />;
 }
 
@@ -59,13 +62,24 @@ export function LienExterne({ href, children, className }: { href: string; child
   );
 }
 
+// Thème de la raison (design v3) : usurpation de média, coordination, contenu, comportement, profil du compte
+const THEME_RAISON = (r: Raison): [string, string, string] => {
+  if (r.regle === "video_aux_couleurs_d_un_media") return ["Usurpation de média", "#FAF0F9", "#7E3A76"];
+  if (["meme_video", "meme_texte", "rafale", "amplifie_un_signale", "semeur_d_operation"].includes(r.regle)) return ["Coordination", "#EDF0FC", "#34497F"];
+  if (r.famille === "contenu") return ["Contenu", "#E3F6F2", "#006B60"];
+  if (r.famille === "compte") return ["Profil du compte", "#FDF6E3", "#6E5714"];
+  return ["Comportement", "#FDEFE9", "#9A3F1E"];
+};
+
 function CarteRaison({ r, n }: { r: Raison; n: number }) {
   const [ouverte, setOuverte] = useState(false);
+  const [theme, fond, encre] = THEME_RAISON(r);
   return (
-    <div className="flex gap-3.5 rounded-lg border border-bord px-5 py-4">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-clair text-[13px] font-semibold text-accent">{n}</span>
+    <div className="flex gap-3.5 border border-bord px-4 py-4 sm:px-5">
+      <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center bg-accent-clair text-sm font-bold text-accent">{n}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="text-[15px] leading-6 font-medium">{r.libelle}</div>
+        <Tag fond={fond} texte={encre}>{theme}</Tag>
+        <div className="text-[17px] leading-6 font-medium">{r.libelle}</div>
         <div className="text-sm leading-[22px] text-second">
           Preuve : {texteDePreuve(r.preuve)} ·{" "}
           <LienTexte onClick={() => setOuverte(!ouverte)} aria-expanded={ouverte}>{ouverte ? "Masquer la preuve" : "Voir la preuve"}</LienTexte>
@@ -80,7 +94,7 @@ function CarteRaison({ r, n }: { r: Raison; n: number }) {
         )}
         <div className="text-[13px] leading-5 text-discret" title={r.source}>Source : {sourceLisible(r.source)}</div>
         {ouverte && (
-          <div className="mt-1.5 flex flex-col rounded-md bg-page px-4 py-1">
+          <div className="mt-1.5 flex flex-col bg-page px-4 py-1">
             {r.extraits.length === 0 && (
               <div className="py-3 text-sm text-second">Cette preuve est calculée sur l'ensemble des publications du compte (voir la section Publications).</div>
             )}
@@ -91,7 +105,7 @@ function CarteRaison({ r, n }: { r: Raison; n: number }) {
                 {e.texte_lu && <div className="text-[13px] leading-5 text-second">Texte lu dans le média : « {e.texte_lu} »</div>}
                 {e.medias.length > 0 && (
                   <div className="mt-1 flex gap-2">
-                    {e.medias.slice(0, 3).map((m) => <img key={m} src={urlMedia(m, true)} alt="" loading="lazy" className="h-20 w-20 rounded-md border border-bord object-cover" onError={(ev) => (ev.currentTarget.style.display = "none")} />)}
+                    {e.medias.slice(0, 3).map((m) => <img key={m} src={urlMedia(m, true)} alt="" loading="lazy" className="h-20 w-20 border border-bord object-cover" onError={(ev) => (ev.currentTarget.style.display = "none")} />)}
                   </div>
                 )}
               </div>
@@ -108,34 +122,34 @@ function PreuveVisuelle({ f }: { f: TFiche }) {
   if (!v) return null;
   if (v.type === "correspondance") {
     return (
-      <Carte className="flex flex-col gap-4 px-8 pt-6 pb-7" aria-labelledby="titre-visuel">
+      <Carte className="flex flex-col gap-4 px-4 pt-6 pb-7 sm:px-8" aria-labelledby="titre-visuel">
         <div>
-          <h2 id="titre-visuel" className="m-0 text-lg leading-[26px] font-semibold">Preuve visuelle</h2>
+          <h2 id="titre-visuel" className="m-0 text-[22px] leading-7 font-bold">Preuve visuelle</h2>
           <p className="m-0 mt-1 text-sm leading-[22px] text-second">À gauche, l'image montrée par les experts. À droite, l'image retrouvée chez ce compte.</p>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <figure className="m-0 flex flex-col gap-2.5">
-            <div className="h-[220px] overflow-hidden rounded-lg border border-bord"><img src={`/api/references/${v.reference}`} alt="Capture d'expert" className="h-full w-full bg-grille object-contain" /></div>
+            <div className="h-[220px] overflow-hidden border border-bord"><img src={`/api/references/${v.reference}`} alt="Capture d'expert" className="h-full w-full bg-grille object-contain" /></div>
             <figcaption className="text-sm"><strong className="font-semibold">Image montrée par l'expert</strong><br /><span className="text-[13px] text-discret">{v.reference}</span></figcaption>
           </figure>
           <figure className="m-0 flex flex-col gap-2.5">
-            <div className="h-[220px] overflow-hidden rounded-lg border border-bord"><Media id={v.media} type="video" /></div>
+            <div className="h-[220px] overflow-hidden border border-bord"><Media id={v.media} type="video" /></div>
             <figcaption className="text-sm"><strong className="font-semibold">Image retrouvée chez ce compte</strong></figcaption>
           </figure>
         </div>
-        <div className="rounded-md bg-page px-4 py-3 text-sm">Ressemblance des images : {v.cos?.toFixed(2).replace(".", ",")} (seuil 0,72, fixé avant le lot 3). À vérifier à l'œil.</div>
+        <div className="bg-page px-4 py-3 text-sm">Ressemblance des images : {v.cos?.toFixed(2).replace(".", ",")} (seuil 0,72, fixé avant le lot 3). À vérifier à l'œil.</div>
       </Carte>
     );
   }
   return (
-    <Carte className="flex flex-col gap-4 px-8 pt-6 pb-7" aria-labelledby="titre-visuel">
+    <Carte className="flex flex-col gap-4 px-4 pt-6 pb-7 sm:px-8" aria-labelledby="titre-visuel">
       <div>
-        <h2 id="titre-visuel" className="m-0 text-lg leading-[26px] font-semibold">Preuve visuelle</h2>
+        <h2 id="titre-visuel" className="m-0 text-[22px] leading-7 font-bold">Preuve visuelle</h2>
         <p className="m-0 mt-1 text-sm leading-[22px] text-second">Le média aux couleurs d'un média connu, et ce que l'outil y a lu.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <figure className="m-0 flex flex-col gap-2.5">
-          <div className="h-[260px] overflow-hidden rounded-lg border border-bord"><Media id={v.media} type={v.media_type} /></div>
+          <div className="h-[260px] overflow-hidden border border-bord"><Media id={v.media} type={v.media_type} /></div>
           <figcaption className="text-sm"><strong className="font-semibold">Publié par {arobase(f.pseudo, f.plateforme)}</strong><br />
             <span className="text-[13px] text-discret">le {dateHeure(v.date)} · {v.post && <LienExterne href={v.post}>voir la publication d'origine</LienExterne>}</span></figcaption>
         </figure>
@@ -143,14 +157,14 @@ function PreuveVisuelle({ f }: { f: TFiche }) {
           <div className="flex flex-col gap-1"><span className="text-[13px] font-medium text-second">Nom de média lu</span><span className="text-[15px] font-medium">« {v.nom_lu} »</span></div>
           {v.texte_lu && <div className="flex flex-col gap-1"><span className="text-[13px] font-medium text-second">Texte lu à l'écran</span><span className="line-clamp-6">{v.texte_lu}</span></div>}
           {v.lecture_ia?.resume && (
-            <div className="flex flex-col gap-2 rounded-md bg-page px-4 py-3">
+            <div className="flex flex-col gap-2 bg-page px-4 py-3">
               <MentionIA />
               <span>{v.lecture_ia.resume}</span>
             </div>
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-page px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-page px-4 py-3 text-sm">
         <span>Comparez avec les captures publiées par les experts dans la page Preuves.</span>
         <Link to={`/preuves?media=${encodeURIComponent(v.media)}`} className="font-medium">Voir dans Preuves</Link>
       </div>
@@ -187,7 +201,7 @@ function SectionsRepliees({ f }: { f: TFiche }) {
       <Repliable titre="Médias" resume={f.n_medias > 1 ? `${f.n_medias} images et vidéos` : `${f.n_medias} image ou vidéo`}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {f.medias.map((m) => (
-            <Link key={m.id} to={`/preuves?media=${encodeURIComponent(m.id)}`} className="relative block h-24 overflow-hidden rounded-md border border-bord bg-grille">
+            <Link key={m.id} to={`/preuves?media=${encodeURIComponent(m.id)}`} className="relative block h-24 overflow-hidden border border-bord bg-grille">
               {m.disponible && <img src={urlMedia(m.id, true)} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.display = "none")} />}
               <span className="absolute bottom-1.5 left-1.5 rounded bg-white/90 px-1.5 text-xs text-second">{m.type === "video" ? "Vidéo" : "Image"}{(m.n_comptes ?? 1) > 1 ? ` · ${m.n_comptes} comptes` : ""}</span>
             </Link>
@@ -277,20 +291,20 @@ function PanneauAvis({ f, ouvert, onFermer }: { f: TFiche; ouvert: boolean; onFe
       </>}>
       {m.isSuccess ? (
         <div className="flex flex-col items-start gap-4 py-5">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E5F3EA]">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1F6B3B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B8FEC9]">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#136A33" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M20 6 9 17l-5-5" /></svg>
           </span>
           <div className="text-xl leading-7 font-semibold">Avis enregistré</div>
           <div className="text-[15px] leading-6 text-second">Votre avis : <strong className="font-semibold text-texte">{libChoix}</strong><br />
             L'alerte passe au statut <strong className="font-semibold text-texte">{m.data.statut_libelle}</strong>.</div>
-          {commentaire.trim() && <div className="w-full rounded-md bg-page px-4 py-3 text-sm leading-[22px] text-second">« {commentaire.trim()} »</div>}
+          {commentaire.trim() && <div className="w-full bg-page px-4 py-3 text-sm leading-[22px] text-second">« {commentaire.trim()} »</div>}
         </div>
       ) : (
         <>
           <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
             <legend className="mb-2.5 p-0 text-[15px] font-semibold">Selon vous, ce compte est :</legend>
             {OPTIONS.map((o) => (
-              <label key={o.id} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border-[1.5px] px-4 py-3.5 hover:border-accent",
+              <label key={o.id} className={cn("flex cursor-pointer items-start gap-3 border-[1.5px] px-4 py-3.5 hover:border-accent",
                 choix === o.id ? "border-accent bg-accent-clair" : "border-bord bg-surface")}>
                 <input type="radio" name="avis" value={o.id} checked={choix === o.id} onChange={() => setChoix(o.id)} className="mt-[3px] h-4 w-4 accent-accent" />
                 <span className="flex flex-col gap-0.5"><span className="text-[15px] font-semibold">{o.lib}</span><span className="text-[13px] leading-5 text-second">{o.aide}</span></span>
@@ -301,7 +315,7 @@ function PanneauAvis({ f, ouvert, onFermer }: { f: TFiche; ouvert: boolean; onFe
             <label htmlFor="avis-commentaire" className="text-[15px] font-semibold">Commentaire <span className="font-normal text-discret">(facultatif)</span></label>
             <textarea id="avis-commentaire" rows={4} value={commentaire} onChange={(e) => setCommentaire(e.target.value)}
               placeholder="Ce qui vous a convaincu, ou ce qui vous fait douter…"
-              className="box-border w-full resize-y rounded-md border border-bord-fort px-3 py-2.5 text-sm leading-[22px] text-texte" />
+              className="champ box-border w-full resize-y px-3 py-2.5 text-sm leading-[22px] text-texte" />
           </div>
           <p className="m-0 text-[13px] leading-5 text-discret">« Je ne sais pas » est une réponse utile : l'alerte passe « À trancher » et un autre analyste la reprend.</p>
           {m.error && <p className="m-0 text-sm text-[#7A4B00]">{(m.error as Error).message}</p>}
@@ -321,12 +335,12 @@ function Suivi({ f }: { f: TFiche }) {
   const lecteur = session?.moi?.role === "Lecteur";
   return (
     <Carte className="flex flex-col gap-3.5 px-6 py-5">
-      <h2 className="m-0 text-base leading-6 font-semibold">Suivi de l'alerte</h2>
+      <h2 className="m-0 text-xl leading-7 font-bold">Suivi de l'alerte</h2>
       <div className="flex flex-col gap-1">
         <span className="text-[13px] text-discret">Assignée à</span>
         {profil && !lecteur ? (
           <select value={f.suivi.assigne ?? ""} disabled={m.isPending} onChange={(e) => m.mutate(e.target.value || null)}
-            className="h-9 rounded-md border border-bord-fort bg-surface px-2 text-sm text-texte">
+            className="champ h-10 cursor-pointer px-3 text-sm text-texte">
             <option value="">Personne</option>
             {session?.equipe.filter((x) => x.role !== "Lecteur").map((x) => <option key={x.id} value={x.id}>{x.id === profil ? `${x.nom} (vous)` : x.nom}</option>)}
           </select>
@@ -363,10 +377,9 @@ export default function Fiche() {
     nav(r.id ? lienCompte(r.id) : "/alertes");
   };
   return (
-    <Page large={false} className="gap-5 pt-6">
-      <div className="flex flex-wrap justify-between gap-3 text-sm">
-        <div className="text-discret"><Link to="/alertes" className="font-medium">Alertes</Link><span aria-hidden className="mx-2">/</span>
-          <span className="text-texte">{f ? arobase(f.pseudo, f.plateforme) : "…"}</span></div>
+    <Page className="gap-5 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <FilAriane etapes={[{ lib: "Accueil", vers: "/" }, { lib: "Alertes", vers: "/alertes" }, { lib: f ? arobase(f.pseudo, f.plateforme) : "…" }]} />
         <button onClick={suivante} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-accent hover:text-accent-fonce">Alerte suivante →</button>
       </div>
       {isLoading && <Chargement />}
@@ -375,14 +388,14 @@ export default function Fiche() {
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
             <Carte aria-labelledby="titre-compte">
-              <div className="h-[72px] rounded-t-lg bg-accent-clair" />
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 px-8 pb-7">
+              <BandeauFiche />
+              <div className="grid grid-cols-1 items-end gap-6 px-4 pb-7 sm:px-8 md:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="flex min-w-0 flex-col gap-3">
-                  <span className="-mt-12 box-border flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-grille text-[30px] font-semibold text-second">
+                  <span className="-mt-12 box-border flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#FAF0F9] text-[30px] font-semibold text-[#7E3A76]">
                     {(f.nom || f.pseudo).replace(/[^\p{L}\p{N} ]/gu, "").split(" ").filter(Boolean).slice(0, 2).map((m) => m[0]).join("").toUpperCase() || "?"}
                   </span>
                   <div>
-                    <h1 id="titre-compte" className="m-0 text-[26px] leading-[34px] font-semibold tracking-[-0.01em]">{f.nom || f.pseudo}</h1>
+                    <h1 id="titre-compte" className="m-0 text-[28px] leading-9 font-bold tracking-[-0.01em] break-words sm:text-[36px] sm:leading-[44px]">{f.nom || f.pseudo}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[15px] text-second">
                       {arobase(f.pseudo, f.plateforme)}<BadgePlateforme plateforme={f.plateforme} /><Etiquette etiquette={f.etiquette} />
                     </div>
@@ -394,24 +407,24 @@ export default function Fiche() {
                     <span><strong className="font-semibold text-texte">{nombre(f.n_publications_plateforme ?? f.n_publications)}</strong> publications</span>
                   </div>
                 </div>
-                <div className="flex flex-col items-end gap-2.5">
+                <div className="flex flex-col items-start gap-2.5 md:items-end">
                   <BadgeStatut statut={f.suivi.statut} />
                   {!lecteur && (
                     <Bouton variante="primaire" taille="lg" onClick={() => setAvisOuvert(true)} disabled={!profil}>
                       {f.mon_avis ? "Modifier mon avis" : "Donner mon avis"}
                     </Bouton>
                   )}
-                  <span className="max-w-[220px] text-right text-[13px] leading-5 text-discret">
-                    {!profil ? "Choisissez votre profil (en haut à droite) pour donner votre avis."
+                  <span className="text-[13px] leading-5 text-discret md:max-w-[220px] md:text-right">
+                    {!profil ? "Choisissez votre profil (en haut de la page) pour donner votre avis."
                       : f.mon_avis ? `Votre avis : ${f.mon_avis.verdict_libelle}` : "L'outil donne des indices. Vous décidez."}
                   </span>
                 </div>
               </div>
             </Carte>
 
-            <Carte className="flex flex-col gap-4 px-8 pt-6 pb-7" aria-labelledby="titre-raisons">
+            <Carte className="flex flex-col gap-4 px-4 pt-6 pb-7 sm:px-8" aria-labelledby="titre-raisons">
               <div>
-                <h2 id="titre-raisons" className="m-0 text-lg leading-[26px] font-semibold">Pourquoi ce compte est signalé</h2>
+                <h2 id="titre-raisons" className="m-0 text-[22px] leading-7 font-bold">Pourquoi ce compte est signalé</h2>
                 <p className="m-0 mt-1 text-sm leading-[22px] text-second">
                   {f.raisons.length === 0 ? "Aucune règle déclenchée : ce compte est retenu par les autres méthodes (voir Détails techniques)."
                     : `${Math.min(MAX_RAISONS, f.raisons.length)} raison${f.raisons.length > 1 ? "s" : ""}${f.raisons.length > MAX_RAISONS ? " principales" : ""}, chacune avec sa preuve et sa source. Ce sont des indices : c'est vous qui décidez.`}
@@ -428,7 +441,7 @@ export default function Fiche() {
             <Suivi f={f} />
             {f.groupe && (
               <Carte className="flex flex-col gap-2.5 px-6 py-5">
-                <h2 className="m-0 text-base leading-6 font-semibold">Groupe suspect</h2>
+                <h2 className="m-0 text-xl leading-7 font-bold">Groupe suspect</h2>
                 <span className="text-sm leading-[22px]">{f.groupe.n_comptes} comptes qui agissent ensemble, dont {f.groupe.n_alertes} en alerte.</span>
                 <span className="text-[13px] leading-5 text-discret">{f.groupe.pourquoi.split(";")[0]}{f.groupe.pourquoi.includes(";") ? "…" : ""}</span>
                 <Link to={`/reseau?compte=${encodeURIComponent(f.id)}`} className="text-sm font-medium">Voir dans le réseau</Link>
@@ -436,7 +449,7 @@ export default function Fiche() {
             )}
             {f.etiquette !== null && f.source_etiquette && (
               <Carte className="flex flex-col gap-2.5 px-6 py-5">
-                <h2 className="m-0 text-base leading-6 font-semibold">Vérification existante</h2>
+                <h2 className="m-0 text-xl leading-7 font-bold">Vérification existante</h2>
                 <span className="text-sm leading-[22px]">{f.etiquette === 1 ? "Ce compte est déjà confirmé comme bot de la campagne." : "Ce compte est déjà vérifié comme humain."}</span>
                 <span className="text-[13px] leading-5 break-words text-discret">Source : {f.source_etiquette}</span>
               </Carte>

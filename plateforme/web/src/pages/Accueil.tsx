@@ -7,7 +7,8 @@ import { useCtx } from "../lib/contexte";
 import { arobase, date, dateHeure, jourCourt, jourLong, nombre, nomPlateforme, relatif } from "../lib/format";
 import type { LigneAlerte, Passage, Statut } from "../lib/types";
 import { AXE, CHALEUR, Graphique, INFOBULLE, TEINTES } from "../components/Graphique";
-import { Avatar, BadgeStatut, BoutonLien, Carte, Chargement, Chevron, EnTeteCarte, Erreur, LienTexte, Page, TitrePage } from "../components/ui";
+import { Avatar, BadgeStatut, BandeauTitre, BoutonLien, Carte, Chargement, Chevron, EnTeteCarte, Erreur, LienTexte, Page, RUBRIQUES } from "../components/ui";
+import { Picto, type Rubrique } from "../components/Pictos";
 
 interface DonneesAccueil {
   passage: Passage;
@@ -23,11 +24,16 @@ interface DonneesAccueil {
   n_comptes_courbe: number;
 }
 
-function Kpi({ vers, titre, valeur, sous }: { vers: string; titre: string; valeur: string; sous: string }) {
+// Tuile chiffrée : bordure fine, liseré bas bleu, pictogramme de la rubrique
+function Kpi({ vers, titre, valeur, sous, picto }: { vers: string; titre: string; valeur: string; sous: string; picto: Rubrique }) {
+  const fond = picto === "profil" ? RUBRIQUES.ia.fond : RUBRIQUES[picto].fond;
   return (
-    <Link to={vers} className="col-span-12 flex flex-col gap-1 rounded-lg border border-bord bg-surface px-6 py-5 !text-texte no-underline hover:border-accent sm:col-span-6 xl:col-span-3">
-      <span className="text-sm font-medium text-second">{titre}</span>
-      <span className="text-[34px] leading-[42px] font-semibold tabular">{valeur}</span>
+    <Link to={vers} className="col-span-12 flex flex-col gap-1 border border-bord bg-surface px-5 py-5 !text-texte no-underline shadow-[inset_0_-4px_0_#1F2D8F] hover:bg-page sm:col-span-6 sm:px-6 xl:col-span-3">
+      <span className="flex items-start justify-between gap-3">
+        <span className="text-[15px] font-medium text-second">{titre}</span>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full" style={{ background: fond }}><Picto rubrique={picto} taille={40} fond={fond} /></span>
+      </span>
+      <span className="text-[34px] leading-[42px] font-bold tabular">{valeur}</span>
       <span className="text-[13px] text-discret">{sous}</span>
     </Link>
   );
@@ -39,9 +45,9 @@ function Activite({ d }: { d: DonneesAccueil }) {
   const total = d.activite.reduce((s, x) => s + x.n, 0);
   const option = useMemo(() => ({
     grid: { left: 36, right: 12, top: 16, bottom: 28 },
-    tooltip: { ...INFOBULLE, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: "#A3AAB3", type: "dashed" } },
+    tooltip: { ...INFOBULLE, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: "#929292", type: "dashed" } },
       formatter: (p: { axisValue: string; value: number }[]) =>
-        `<div style="font-size:12px;color:#646B75">${jourLong(p[0].axisValue)}</div><div style="font-weight:600">${p[0].value} publication${p[0].value > 1 ? "s" : ""}</div>` },
+        `<div style="font-size:12px;color:#666666">${jourLong(p[0].axisValue)}</div><div style="font-weight:600">${p[0].value} publication${p[0].value > 1 ? "s" : ""}</div>` },
     xAxis: { type: "category", data: d.activite.map((x) => x.jour), ...AXE, splitLine: { show: false },
       axisLabel: { ...AXE.axisLabel, formatter: (v: string) => jourCourt(v), interval: 6 } },
     yAxis: { type: "value", ...AXE, axisLine: { show: false }, minInterval: 1 },
@@ -49,13 +55,13 @@ function Activite({ d }: { d: DonneesAccueil }) {
       lineStyle: { width: 2, color: TEINTES[0] }, itemStyle: { color: TEINTES[0], borderColor: "#fff", borderWidth: 2 } }],
   }), [d.activite]);
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 xl:col-span-8" aria-labelledby="t-activite">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6 xl:col-span-8" aria-labelledby="t-activite">
       <EnTeteCarte id="t-activite" titre="Activité des comptes signalés"
         message={pic && pic.n > 0 ? <>Pic le {jourCourt(pic.jour)} : {pic.n} publications. {nombre(total)} publications en 30 jours, par les {d.n_comptes_courbe} comptes signalés (humains vérifiés exclus) ; mêmes chiffres que le calendrier.</> : "Aucune publication sur 30 jours."}
         droite={<LienTexte onClick={() => setTable(!table)} aria-expanded={table} className="text-[13px]">{table ? "Masquer les données" : "Voir les données"}</LienTexte>} />
       <Graphique option={option} hauteur={230} label={`Publications par jour des comptes signalés, 30 derniers jours ; pic de ${pic?.n} le ${pic && jourCourt(pic.jour)}.`} />
       {table && (
-        <div className="overflow-x-auto rounded-md border border-bord">
+        <div className="overflow-x-auto border border-bord">
           <table className="w-full border-collapse text-[13px] tabular">
             <tbody>
               <tr>{d.activite.map((x) => <td key={x.jour} className="bg-page px-1.5 py-2 text-right text-second">{x.jour.slice(8)}</td>)}</tr>
@@ -75,12 +81,12 @@ function Statuts({ d }: { d: DonneesAccueil }) {
   const option = useMemo(() => ({
     tooltip: { ...INFOBULLE, trigger: "item", formatter: (p: { name: string; value: number }) => `${p.name} : <b>${p.value}</b>` },
     series: [{ type: "pie", radius: ["58%", "82%"], center: ["50%", "50%"], avoidLabelOverlap: false, label: { show: true, position: "center",
-      formatter: () => `{n|${total}}\n{l|alertes}`, rich: { n: { fontSize: 28, fontWeight: 600, color: "#1A1D21", lineHeight: 34 }, l: { fontSize: 12, color: "#646B75" } } },
+      formatter: () => `{n|${total}}\n{l|alertes}`, rich: { n: { fontSize: 28, fontWeight: 600, color: "#161616", lineHeight: 34 }, l: { fontSize: 12, color: "#666666" } } },
       emphasis: { scale: false, label: { show: true } }, itemStyle: { borderColor: "#fff", borderWidth: 2 },
       data: d.statuts.map((s, i) => ({ name: s.libelle, value: s.n, itemStyle: { color: TEINTES[i] } })) }],
   }), [d.statuts, total]);
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-statuts">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-statuts">
       <EnTeteCarte id="t-statuts" titre="Statuts des alertes" message={`${reste} alertes sur ${total} restent à traiter.`} />
       <div className="flex flex-1 flex-wrap items-center gap-6">
         <div className="w-[168px]"><Graphique option={option} hauteur={168} label={`Anneau des statuts : ${d.statuts.map((s) => `${s.n} ${s.libelle}`).join(", ")}.`}
@@ -104,14 +110,14 @@ function Plateformes({ d }: { d: DonneesAccueil }) {
   const option = useMemo(() => ({
     grid: { left: 8, right: 8, top: 28, bottom: 24, containLabel: false },
     tooltip: { ...INFOBULLE, trigger: "item", formatter: (p: { name: string; value: number }) => `${p.name} : <b>${p.value.toLocaleString("fr-FR")}</b> publications` },
-    xAxis: { type: "category", data: d.plateformes.map((p) => nomPlateforme(p.plateforme)), ...AXE, axisLabel: { ...AXE.axisLabel, fontSize: 13, color: "#4F5761" } },
+    xAxis: { type: "category", data: d.plateformes.map((p) => nomPlateforme(p.plateforme)), ...AXE, axisLabel: { ...AXE.axisLabel, fontSize: 13, color: "#3A3A3A" } },
     yAxis: { type: "value", show: false, min: 0 },
     series: [{ type: "bar", barMaxWidth: 48, barMinHeight: 2, data: d.plateformes.map((p) => p.n), itemStyle: { color: TEINTES[0], borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: "top", color: "#1A1D21", fontWeight: 600, fontSize: 14,
+      label: { show: true, position: "top", color: "#161616", fontWeight: 700, fontSize: 14,
         formatter: (p: { dataIndex: number }) => d.plateformes[p.dataIndex].n.toLocaleString("fr-FR") } }],
   }), [d.plateformes]);
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-5 px-6 pt-5 pb-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-plateformes">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-5 px-4 pt-5 pb-6 sm:px-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-plateformes">
       <EnTeteCarte id="t-plateformes" titre="Publications analysées par plateforme"
         message={premier && total ? `${nomPlateforme(premier.plateforme)} : ${Math.round((100 * premier.n) / total)} % des ${nombre(total)} publications.` : undefined} />
       <Graphique option={option} hauteur={196} label={`Publications par plateforme : ${d.plateformes.map((p) => `${nomPlateforme(p.plateforme)} ${p.n}`).join(", ")}. `} />
@@ -124,7 +130,7 @@ function Medias({ d }: { d: DonneesAccueil }) {
   const max = Math.max(1, ...d.medias_imites.map((m) => m.n));
   const [a, b] = d.medias_imites;
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-[18px] px-6 pt-5 pb-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-medias">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-[18px] px-4 pt-5 pb-6 sm:px-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-medias">
       <EnTeteCarte id="t-medias" titre="Médias les plus imités"
         message={a ? (b ? `${a.nom} et ${b.nom} reviennent le plus souvent dans les fausses vidéos.` : `${a.nom} revient le plus souvent.`) : "Aucun nom de média lu dans les vidéos."} />
       <div className="flex flex-col gap-3.5">
@@ -144,14 +150,14 @@ function Dernieres({ d }: { d: DonneesAccueil }) {
   const { profil } = useCtx();
   const a_moi = d.dernieres.filter((l) => profil && l.assigne === profil).length;
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col px-6 pt-5 pb-2 md:col-span-6 xl:col-span-4" aria-labelledby="t-dernieres">
+    <Carte className="col-span-12 flex min-w-0 flex-col px-4 pt-5 pb-2 sm:px-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-dernieres">
       <div className="pb-2.5">
         <EnTeteCarte id="t-dernieres" titre="5 dernières alertes"
           message={a_moi ? `${a_moi} vous ${a_moi > 1 ? "sont assignées" : "est assignée"}.` : "Classées par dernière publication."}
           droite={<Link to="/alertes" className="text-[13px] font-medium">Tout voir</Link>} />
       </div>
       {d.dernieres.map((l) => (
-        <Link key={l.id} to={lienCompte(l.id)} className="-mx-2 flex items-center gap-3 rounded-md border-t border-grille px-2 py-2.5 !text-texte no-underline hover:bg-survol">
+        <Link key={l.id} to={lienCompte(l.id)} className="-mx-2 flex items-center gap-3 border-t border-grille px-2 py-2.5 !text-texte no-underline hover:bg-survol">
           <Avatar texte={l.nom || l.pseudo} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{arobase(l.pseudo, l.plateforme)}</span>
@@ -171,7 +177,7 @@ function Calendrier({ d }: { d: DonneesAccueil }) {
   const reels = d.calendrier.filter((c) => !c.futur);
   const max = Math.max(1, ...reels.map((c) => c.n));
   const pic = reels.reduce((a, b) => (b.n > a.n ? b : a), reels[0]);
-  const teinte = (n: number) => (n === 0 ? "#F1F3F5" : CHALEUR[Math.min(4, Math.floor((4 * n) / max + 0.0001) || 0)]);
+  const teinte = (n: number) => (n === 0 ? "#F6F6F6" : CHALEUR[Math.min(4, Math.floor((4 * n) / max + 0.0001) || 0)]);
   const semaines = Math.ceil(d.calendrier.length / 7);
   // étiquettes de mois au-dessus de la première semaine de chaque mois
   const mois: { col: number; lib: string }[] = [];
@@ -183,7 +189,7 @@ function Calendrier({ d }: { d: DonneesAccueil }) {
   }
   const info = survol !== null ? d.calendrier[survol] : null;
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 xl:col-span-6" aria-labelledby="t-calendrier">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6 xl:col-span-6" aria-labelledby="t-calendrier">
       <EnTeteCarte id="t-calendrier" titre="Publications suspectes"
         message={pic && pic.n ? `Jour le plus chargé : ${jourLong(pic.jour)}, ${pic.n} publications.` : "Aucune publication suspecte sur la période."} />
       <div className="overflow-x-auto">
@@ -197,9 +203,9 @@ function Calendrier({ d }: { d: DonneesAccueil }) {
           {d.calendrier.map((c, i) => (
             <button key={c.jour} disabled={c.futur} onMouseEnter={() => setSurvol(i)} onFocus={() => setSurvol(i)}
               aria-label={c.futur ? "Jour à venir" : `${jourLong(c.jour)} : ${c.n} publications suspectes`}
-              className="h-[30px] w-[30px] cursor-default rounded border-0 p-0"
+              className="h-[30px] w-[30px] cursor-default rounded-[4px] border-0 p-0"
               style={{ background: c.futur ? "transparent" : teinte(c.n),
-                boxShadow: c.futur ? "inset 0 0 0 1px #E3E6EA" : survol === i ? "0 0 0 2px #1A1D21" : "none" }} />
+                boxShadow: c.futur ? "inset 0 0 0 1px #DDDDDD" : survol === i ? "0 0 0 2px #161616" : "none" }} />
           ))}
         </div>
       </div>
@@ -221,15 +227,15 @@ function Frise({ d }: { d: DonneesAccueil }) {
   const graduations = [0, 0.25, 0.5, 0.75, 1].map((f) => debut + f * (fin - debut));
   const recentes = d.kpi.operations_recentes;
   return (
-    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 xl:col-span-6" aria-labelledby="t-frise">
+    <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6 xl:col-span-6" aria-labelledby="t-frise">
       <EnTeteCarte id="t-frise" titre="Opérations récentes"
         message={ops.length === recentes
           ? `${recentes} opération${recentes > 1 ? "s" : ""} documentée${recentes > 1 ? "s" : ""} par les experts dans les 30 derniers jours, toutes ci-dessous.`
           : `Aucune opération documentée dans les 30 derniers jours ; voici les ${ops.length} plus récentes.`}
         droite={<Link to="/operations" className="text-[13px] font-medium">Toutes</Link>} />
       <div className="flex flex-col">
-        <div className="grid grid-cols-[minmax(0,240px)_minmax(0,1fr)] pb-1.5">
-          <span />
+        <div className="grid grid-cols-1 pb-1.5 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+          <span className="hidden sm:block" />
           <span className="relative h-[18px] text-xs text-discret">
             {graduations.map((t, i) => (
               <span key={i} className="absolute whitespace-nowrap" style={{ left: `${pos(t)}%`, transform: i === 0 ? "none" : i === 4 ? "translateX(-100%)" : "translateX(-50%)" }}>
@@ -242,9 +248,9 @@ function Frise({ d }: { d: DonneesAccueil }) {
           const t = new Date(o.date).getTime();
           const active = fin - t <= 30 * 86400000;
           return (
-            <Link key={o.id} to={`/operations/${o.id}`} className="grid grid-cols-[minmax(0,240px)_minmax(0,1fr)] items-center gap-3 border-t border-grille py-2 !text-texte no-underline hover:bg-survol">
+            <Link key={o.id} to={`/operations/${o.id}`} className="grid grid-cols-1 items-center gap-1.5 border-t border-grille py-2 !text-texte no-underline hover:bg-survol sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] sm:gap-3">
               <span className="flex min-w-0 flex-col" title={`${o.titre} — ${o.resume}`}>
-                <span className="line-clamp-2 text-sm leading-5 font-medium">{o.titre}</span>
+                <span className="line-clamp-2 text-sm leading-5 font-bold">{o.titre}</span>
                 <span className="truncate text-xs text-discret">{date(o.date, false)} · {o.resume}</span>
               </span>
               <span className="relative h-3 rounded-full bg-puce">
@@ -266,24 +272,25 @@ export default function Accueil() {
   });
   const moi = session?.moi;
   return (
+    <>
+    <BandeauTitre rubrique="accueil" titre={moi ? `Bonjour ${moi.nom}` : "Bonjour"}
+      sous={d ? <>Voici l'essentiel de la dernière analyse, le {dateHeure(d.passage.exporte_le)} — {nombre(d.kpi.comptes_analyses)} comptes examinés.</> : " "}
+      actions={<>
+        <BoutonLien to="/ia" taille="lg">Poser une question à l'IA</BoutonLien>
+        <BoutonLien to={moi && peutAgir ? "/alertes?onglet=moi" : "/alertes"} variante="primaire" taille="lg">
+          {moi && peutAgir ? "Commencer par mes alertes" : "Voir les alertes"}<Chevron />
+        </BoutonLien>
+      </>} />
     <Page>
-      <TitrePage titre={moi ? `Bonjour ${moi.nom}` : "Bonjour"}
-        sous={d ? <>Voici l'essentiel de la dernière analyse, le {dateHeure(d.passage.exporte_le)} — {nombre(d.kpi.comptes_analyses)} comptes examinés.</> : " "}
-        droite={<>
-          <BoutonLien to="/ia" taille="lg">Poser une question à l'IA</BoutonLien>
-          <BoutonLien to={moi && peutAgir ? "/alertes?onglet=moi" : "/alertes"} variante="primaire" taille="lg">
-            {moi && peutAgir ? "Commencer par mes alertes" : "Voir les alertes"}<Chevron />
-          </BoutonLien>
-        </>} />
       {isLoading && <Chargement />}
       {error && <Erreur erreur={error} />}
       {d && (
-        <div className="grid grid-cols-12 gap-5">
-          <Kpi vers="/alertes" titre="Alertes à traiter" valeur={nombre(d.kpi.a_traiter)} sous={`dont ${d.kpi.nouvelles} nouvelles, sur ${d.kpi.alertes} alertes`} />
-          <Kpi vers="/alertes?onglet=moi" titre="Alertes à moi" valeur={moi && !lecteur ? nombre(d.kpi.a_moi) : "—"}
+        <div className="grid grid-cols-12 gap-4 sm:gap-5">
+          <Kpi picto="alertes" vers="/alertes" titre="Alertes à traiter" valeur={nombre(d.kpi.a_traiter)} sous={`dont ${d.kpi.nouvelles} nouvelles, sur ${d.kpi.alertes} alertes`} />
+          <Kpi picto="profil" vers="/alertes?onglet=moi" titre="Alertes à moi" valeur={moi && !lecteur ? nombre(d.kpi.a_moi) : "—"}
             sous={lecteur ? "profil Lecteur : consultation seulement" : moi ? (d.kpi.a_moi_trancher ? `dont ${d.kpi.a_moi_trancher} à trancher` : "assignées à vous") : "choisissez votre profil en haut à droite"} />
-          <Kpi vers="/reseau" titre="Comptes retenus" valeur={nombre(d.kpi.comptes_retenus)} sous={`sur ${nombre(d.kpi.comptes_analyses)} comptes analysés`} />
-          <Kpi vers="/operations" titre="Opérations récentes" valeur={nombre(d.kpi.operations_recentes)} sous={`sur ${d.kpi.operations} documentées en 2026`} />
+          <Kpi picto="reseau" vers="/reseau" titre="Comptes retenus" valeur={nombre(d.kpi.comptes_retenus)} sous={`sur ${nombre(d.kpi.comptes_analyses)} comptes analysés`} />
+          <Kpi picto="operations" vers="/operations" titre="Opérations récentes" valeur={nombre(d.kpi.operations_recentes)} sous={`sur ${d.kpi.operations} documentées en 2026`} />
           <Activite d={d} />
           <Statuts d={d} />
           <Plateformes d={d} />
@@ -294,5 +301,6 @@ export default function Accueil() {
         </div>
       )}
     </Page>
+    </>
   );
 }

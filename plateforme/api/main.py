@@ -248,7 +248,8 @@ def fiche(cid: str, x_analyste: str | None = Header(None)):
             if aid and aid != cid:
                 cites.setdefault(aid, LIB_LIEN.get(pv["regle"], "cité dans une raison"))
     lies = list(dict.fromkeys(voisins + list(cites) + membres))
-    raisons = [{**pv, "poids": D.regles.get(pv["regle"], {}).get("poids"), "extraits": _extraits(c, pv),
+    raisons = [{**pv, "poids": D.regles.get(pv["regle"], {}).get("poids"), "famille": D.regles.get(pv["regle"], {}).get("famille"),
+                "extraits": _extraits(c, pv),
                 "comptes_cites": [{"pseudo": h, **({"id": D.par_pseudo[h.lower()], "retenu": D.par_pseudo[h.lower()] in D.comptes}
                                                    if h.lower() in D.par_pseudo else {})}
                                   for h in dict.fromkeys(PSEUDO.findall(pv.get("preuve") or ""))]}

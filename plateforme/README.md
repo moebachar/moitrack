@@ -60,5 +60,6 @@ Les avis restent dans la plateforme : ils ne sont PAS versés dans `verite_terra
 ## Technique
 
 React + TypeScript (Vite), Tailwind CSS 4, primitives Radix (façon shadcn/ui), TanStack Query et Table,
-Apache ECharts, Sigma.js + Graphology, React Router ; serveur FastAPI. Police Inter embarquée (fonctionne hors ligne).
+Apache ECharts, Sigma.js + Graphology, React Router ; serveur FastAPI. Design v3 « style service public » (identité propre,
+sans éléments de l'État) ; police Public Sans embarquée (fonctionne hors ligne) ; responsive (mobile, tablette, ordinateur).
 Tests du garde-fou IA : `.venv\Scripts\python -m pytest -q tests/test_plateforme_ia.py`.

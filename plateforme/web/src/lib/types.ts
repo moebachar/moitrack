@@ -44,7 +44,7 @@ export interface Extrait {
 
 export interface Raison {
   regle: string; libelle: string; preuve: string; source: string; poids: number | null; extraits: Extrait[];
-  comptes_cites?: { pseudo: string; id?: string; retenu?: boolean }[];
+  comptes_cites?: { pseudo: string; id?: string; retenu?: boolean }[]; famille?: string | null;
 }
 
 export interface AvisEnregistre {

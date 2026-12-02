@@ -1,41 +1,59 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/public-sans";
 
-/* Système de design moitrack (Claude Design, v2) : thème clair, une couleur d'accent (bleu pétrole),
-   bordures fines plutôt qu'ombres, grille de 4 px. */
+/* Système de design moitrack v3 (Claude Design, « style service public ») : sobre, lisible, accessible.
+   Identité propre : ni Marianne, ni bloc « République française », ni police réservée de l'État.
+   Une seule couleur d'action (bleu moitrack), coins droits, liens soulignés, une teinte pâle par rubrique. */
 @theme {
-  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --color-page: #f6f7f9;
+  --font-sans: "Public Sans Variable", "Public Sans", Arial, sans-serif;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+
+  --color-page: #f6f6f6;          /* fonds discrets (en-têtes de tableau, encarts) */
   --color-surface: #ffffff;
-  --color-bord: #e3e6ea;
-  --color-bord-fort: #cdd2d8;
-  --color-grille: #eef0f3;
-  --color-puce: #f1f3f5;
-  --color-texte: #1a1d21;
-  --color-second: #4f5761;
-  --color-discret: #646b75;
-  --color-eteint: #a3aab3;
-  --color-accent: #155e75;
-  --color-accent-fonce: #0e4a5c;
-  --color-accent-clair: #e7f1f4;
-  --color-survol: #f3f7f9;
-  --color-note: #eef1f4;
-  --color-lie: #7c848e;
+  --color-bord: #dddddd;
+  --color-bord-fort: #cecece;
+  --color-grille: #eeeeee;
+  --color-puce: #eeeeee;           /* fond contrasté : champs, tags */
+  --color-texte: #161616;
+  --color-second: #3a3a3a;
+  --color-discret: #666666;
+  --color-eteint: #929292;
+  --color-accent: #1f2d8f;         /* bleu moitrack, seule couleur d'action */
+  --color-accent-fonce: #161f66;
+  --color-accent-clair: #e8eafb;   /* bleu 950 : sélection */
+  --color-bleu-925: #d5d9f5;
+  --color-survol: #f4f5fd;         /* bleu 975 : fonds */
+  --color-note: #eeeeee;
+  --color-lie: #858585;
+  --color-focus: #0a76f6;
+
+  /* teintes illustratives : une par rubrique (fond pâle, bordure, texte foncé, touche vive) */
+  --color-r-accueil: #f4f5fd;  --color-r-accueil-b: #dde0f5;  --color-r-accueil-t: #1f2d8f;
+  --color-r-alertes: #fdefe9;  --color-r-alertes-b: #f6d3c4;  --color-r-alertes-t: #9a3f1e;  --color-corail: #e0703f;
+  --color-r-ia: #faf0f9;       --color-r-ia-b: #edd2ea;       --color-r-ia-t: #7e3a76;       --color-prune: #a1559a;
+  --color-r-reseau: #edf0fc;   --color-r-reseau-b: #cfd7f2;   --color-r-reseau-t: #34497f;   --color-ocean: #4a63a6;
+  --color-r-preuves: #e3f6f2;  --color-r-preuves-b: #bfe6de;  --color-r-preuves-t: #006b60;  --color-menthe: #1e9b88;
+  --color-r-ops: #fdf6e3;      --color-r-ops-b: #f1e2b5;      --color-r-ops-t: #6e5714;      --color-moutarde: #d2a43a;
 }
 
-/* Règles de base dans la couche « base » : les classes utilitaires (couche « utilities ») gardent la priorité. */
 @layer base {
   html, body, #root { min-height: 100%; }
   body {
     margin: 0;
-    background: var(--color-page);
+    background: #ffffff;
     color: var(--color-texte);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  a { color: var(--color-accent); }
+  a { color: var(--color-accent); text-underline-offset: 3px; }
   a:hover { color: var(--color-accent-fonce); }
-  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  /* champs façon service public : fond gris, liseré bas qui passe au bleu au focus */
+  .champ { border: 0; border-radius: 4px 4px 0 0; background: #eeeeee; box-shadow: inset 0 -2px 0 #3a3a3a; }
+  .champ:focus { box-shadow: inset 0 -2px 0 var(--color-accent); outline: 2px solid var(--color-focus); outline-offset: 2px; }
 }
 .tabular { font-variant-numeric: tabular-nums; }
 @keyframes charge { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
