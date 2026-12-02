@@ -22,6 +22,7 @@ export default function Reseau() {
   const [params] = useSearchParams();
   const nav = useNavigate();
   const boite = useRef<HTMLDivElement>(null);
+  const cadre = useRef<HTMLDivElement>(null);
   const sigma = useRef<Sigma | null>(null);
   const [choisi, setChoisi] = useState<string | null>(params.get("compte"));
   const { data, error, isLoading } = useQuery({
@@ -51,15 +52,28 @@ export default function Reseau() {
     if (!graphe || !boite.current) return;
     const s = new Sigma(graphe, boite.current, {
       labelFont: "Inter Variable, Inter, sans-serif", labelSize: 12, labelWeight: "500", labelColor: { color: "#1A1D21" },
-      labelRenderedSizeThreshold: 0, defaultEdgeColor: ARETE, zIndex: true,
+      // grille de noms plus large : moins de noms qui se chevauchent (le survol et le clic montrent toujours le nom)
+      labelRenderedSizeThreshold: 6, labelDensity: 0.35, labelGridCellSize: 140,
+      defaultEdgeColor: ARETE, zIndex: true,
     });
     s.on("clickNode", ({ node }) => setChoisi(node));
     s.on("clickStage", () => setChoisi(null));
     s.on("enterNode", () => { if (boite.current) boite.current.style.cursor = "pointer"; });
     s.on("leaveNode", () => { if (boite.current) boite.current.style.cursor = "default"; });
     sigma.current = s;
+    (window as unknown as { __sigma?: Sigma }).__sigma = s;     // pour les tests de recette dans le navigateur
     return () => { s.kill(); sigma.current = null; };
   }, [graphe]);
+
+  // la molette fait défiler la PAGE (et non zoomer le graphe) : on l'arrête avant qu'elle n'atteigne Sigma ;
+  // le zoom passe par les boutons + / −
+  useEffect(() => {
+    const el = cadre.current;
+    if (!el) return;
+    const stop = (e: WheelEvent) => e.stopPropagation();
+    el.addEventListener("wheel", stop, { capture: true });
+    return () => el.removeEventListener("wheel", stop, { capture: true });
+  }, [data]);
 
   // mise en évidence du compte choisi et de ses liens
   useEffect(() => {
@@ -77,11 +91,18 @@ export default function Reseau() {
       const [a, b] = graphe.extremities(e);
       return a === choisi || b === choisi ? { ...attr, color: SIGNALE, size: 2, zIndex: 1 } : { ...attr, color: "#EEF0F3" };
     });
-    if (choisi && graphe.hasNode(choisi)) {
-      const pos = s.getNodeDisplayData(choisi);
-      if (pos) s.getCamera().animate({ x: pos.x, y: pos.y, ratio: 0.6 }, { duration: 400 });
-    }
+    // NB : plus de déplacement automatique de la caméra au clic (recette du 2 déc. : il envoyait la vue hors du
+    // graphe, zone blanche) ; s.refresh() redessine avec la mise en évidence
+    s.refresh();
   }, [choisi, graphe]);
+
+  const camera = (f: "plus" | "moins" | "centre") => {
+    const c = sigma.current?.getCamera();
+    if (!c) return;
+    if (f === "plus") c.animatedZoom({ duration: 250 });
+    else if (f === "moins") c.animatedUnzoom({ duration: 250 });
+    else c.animatedReset({ duration: 250 });
+  };
 
   const n = choisi && data ? data.noeuds.find((x) => x.id === choisi) : null;
   const liens = n && graphe?.hasNode(n.id) ? graphe.degree(n.id) : 0;
@@ -89,7 +110,7 @@ export default function Reseau() {
   return (
     <Page>
       <TitrePage titre="Réseau"
-        sous={data ? `${nbSignales} comptes signalés et les comptes qui leur sont reliés (réponses, citations, même publication poussée). Cliquez sur un point.` : " "} />
+        sous={data ? `${nbSignales} comptes signalés et les comptes qui leur sont reliés (réponses, citations, même publication poussée). Cliquez sur un point ; zoom avec les boutons + et −.` : " "} />
       {isLoading && <Chargement texte="Calcul de la disposition du graphe…" />}
       {error && <Erreur erreur={error} />}
       {data && (
@@ -99,8 +120,15 @@ export default function Reseau() {
             <span className="flex items-center gap-2"><span className="h-[9px] w-[9px] rounded-full" style={{ background: LIE }} />Compte lié</span>
             <span className="flex items-center gap-2"><span className="w-5 border-t-[1.5px]" style={{ borderColor: ARETE }} />Répond, cite ou pousse la même publication</span>
           </div>
-          <div className="relative h-[640px]">
+          <div ref={cadre} className="relative h-[640px]">
             <div ref={boite} className="absolute inset-0" />
+            <div role="group" aria-label="Zoom" className="absolute bottom-4 left-4 flex flex-col overflow-hidden rounded-md border border-bord bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
+              <button aria-label="Zoomer" onClick={() => camera("plus")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 border-b border-bord bg-surface text-lg text-second hover:bg-puce">+</button>
+              <button aria-label="Dézoomer" onClick={() => camera("moins")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 border-b border-bord bg-surface text-lg text-second hover:bg-puce">−</button>
+              <button aria-label="Recentrer le graphe" title="Recentrer" onClick={() => camera("centre")} className="flex h-9 w-9 cursor-pointer items-center justify-center border-0 bg-surface text-second hover:bg-puce">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              </button>
+            </div>
             {n && (
               <div role="region" aria-label="Compte sélectionné"
                 className="absolute top-4 right-4 box-border flex w-[280px] max-w-[calc(100%-32px)] flex-col gap-3 rounded-lg border border-bord bg-surface px-[18px] py-4 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
@@ -109,7 +137,7 @@ export default function Reseau() {
                     <div className="truncate text-[15px] font-semibold">{arobase(n.pseudo, n.plateforme)}</div>
                     <div className="mt-0.5 text-[13px] text-second">
                       {nomPlateforme(n.plateforme)} · {n.alerte ? "signalé" : "lié, non signalé"} · {liens} lien{liens > 1 ? "s" : ""}
-                      {n.groupe !== null ? ` · groupe n° ${n.groupe}` : ""}
+                      {n.groupe !== null ? ` · groupe suspect ${n.groupe + 1}` : ""}
                       {n.etiquette === 1 ? " · bot confirmé" : n.etiquette === 0 ? " · humain vérifié" : ""}
                     </div>
                   </div>

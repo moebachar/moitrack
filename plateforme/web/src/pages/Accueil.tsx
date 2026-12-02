@@ -7,7 +7,7 @@ import { useCtx } from "../lib/contexte";
 import { arobase, date, dateHeure, jourCourt, jourLong, nombre, nomPlateforme, relatif } from "../lib/format";
 import type { LigneAlerte, Passage, Statut } from "../lib/types";
 import { AXE, CHALEUR, Graphique, INFOBULLE, TEINTES } from "../components/Graphique";
-import { Avatar, BadgeStatut, BoutonLien, Carte, Chargement, Chevron, EnTeteCarte, Erreur, LienTexte, Page, TitrePage, cn } from "../components/ui";
+import { Avatar, BadgeStatut, BoutonLien, Carte, Chargement, Chevron, EnTeteCarte, Erreur, LienTexte, Page, TitrePage } from "../components/ui";
 
 interface DonneesAccueil {
   passage: Passage;
@@ -19,7 +19,8 @@ interface DonneesAccueil {
   medias_imites: { nom: string; n: number }[];
   dernieres: LigneAlerte[];
   calendrier: { jour: string; n: number; futur: boolean }[];
-  operations: { id: string; date: string; titre: string; plateformes: string[] }[];
+  operations: { id: string; date: string; titre: string; resume: string; plateformes: string[] }[];
+  n_comptes_courbe: number;
 }
 
 function Kpi({ vers, titre, valeur, sous }: { vers: string; titre: string; valeur: string; sous: string }) {
@@ -50,9 +51,9 @@ function Activite({ d }: { d: DonneesAccueil }) {
   return (
     <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 xl:col-span-8" aria-labelledby="t-activite">
       <EnTeteCarte id="t-activite" titre="Activité des comptes signalés"
-        message={pic && pic.n > 0 ? <>Pic le {jourCourt(pic.jour)} : {pic.n} publications. {nombre(total)} publications en 30 jours.</> : "Aucune publication sur 30 jours."}
+        message={pic && pic.n > 0 ? <>Pic le {jourCourt(pic.jour)} : {pic.n} publications. {nombre(total)} publications en 30 jours, par les {d.n_comptes_courbe} comptes signalés (humains vérifiés exclus) ; mêmes chiffres que le calendrier.</> : "Aucune publication sur 30 jours."}
         droite={<LienTexte onClick={() => setTable(!table)} aria-expanded={table} className="text-[13px]">{table ? "Masquer les données" : "Voir les données"}</LienTexte>} />
-      <Graphique option={option} hauteur={230} label={`Publications par jour des comptes en alerte, 30 derniers jours ; pic de ${pic?.n} le ${pic && jourCourt(pic.jour)}.`} />
+      <Graphique option={option} hauteur={230} label={`Publications par jour des comptes signalés, 30 derniers jours ; pic de ${pic?.n} le ${pic && jourCourt(pic.jour)}.`} />
       {table && (
         <div className="overflow-x-auto rounded-md border border-bord">
           <table className="w-full border-collapse text-[13px] tabular">
@@ -104,8 +105,8 @@ function Plateformes({ d }: { d: DonneesAccueil }) {
     grid: { left: 8, right: 8, top: 28, bottom: 24, containLabel: false },
     tooltip: { ...INFOBULLE, trigger: "item", formatter: (p: { name: string; value: number }) => `${p.name} : <b>${p.value.toLocaleString("fr-FR")}</b> publications` },
     xAxis: { type: "category", data: d.plateformes.map((p) => nomPlateforme(p.plateforme)), ...AXE, axisLabel: { ...AXE.axisLabel, fontSize: 13, color: "#4F5761" } },
-    yAxis: { type: "log", show: false, min: 1 },
-    series: [{ type: "bar", barMaxWidth: 48, data: d.plateformes.map((p) => Math.max(p.n, 0.0001)), itemStyle: { color: TEINTES[0], borderRadius: [4, 4, 0, 0] },
+    yAxis: { type: "value", show: false, min: 0 },
+    series: [{ type: "bar", barMaxWidth: 48, barMinHeight: 2, data: d.plateformes.map((p) => p.n), itemStyle: { color: TEINTES[0], borderRadius: [4, 4, 0, 0] },
       label: { show: true, position: "top", color: "#1A1D21", fontWeight: 600, fontSize: 14,
         formatter: (p: { dataIndex: number }) => d.plateformes[p.dataIndex].n.toLocaleString("fr-FR") } }],
   }), [d.plateformes]);
@@ -113,8 +114,8 @@ function Plateformes({ d }: { d: DonneesAccueil }) {
     <Carte className="col-span-12 flex min-w-0 flex-col gap-5 px-6 pt-5 pb-6 md:col-span-6 xl:col-span-4" aria-labelledby="t-plateformes">
       <EnTeteCarte id="t-plateformes" titre="Publications analysées par plateforme"
         message={premier && total ? `${nomPlateforme(premier.plateforme)} : ${Math.round((100 * premier.n) / total)} % des ${nombre(total)} publications.` : undefined} />
-      <Graphique option={option} hauteur={196} label={`Publications par plateforme : ${d.plateformes.map((p) => `${nomPlateforme(p.plateforme)} ${p.n}`).join(", ")}. Échelle logarithmique.`} />
-      <span className="text-xs text-discret">Hauteurs en échelle logarithmique : les petites plateformes restent visibles.</span>
+      <Graphique option={option} hauteur={196} label={`Publications par plateforme : ${d.plateformes.map((p) => `${nomPlateforme(p.plateforme)} ${p.n}`).join(", ")}. `} />
+      <span className="text-xs text-discret">Publications collectées sur chaque plateforme, tous comptes confondus.</span>
     </Carte>
   );
 }
@@ -215,14 +216,16 @@ function Frise({ d }: { d: DonneesAccueil }) {
   const ops = d.operations;
   if (!ops.length) return null;
   const fin = new Date(d.passage.exporte_le).getTime();
-  const debut = Math.min(...ops.map((o) => new Date(o.date).getTime()), fin - 60 * 86400000);
+  const debut = Math.min(...ops.map((o) => new Date(o.date).getTime()), fin - 30 * 86400000);
   const pos = (t: number) => (100 * (t - debut)) / (fin - debut || 1);
   const graduations = [0, 0.25, 0.5, 0.75, 1].map((f) => debut + f * (fin - debut));
   const recentes = d.kpi.operations_recentes;
   return (
     <Carte className="col-span-12 flex min-w-0 flex-col gap-4 px-6 pt-5 pb-6 xl:col-span-6" aria-labelledby="t-frise">
       <EnTeteCarte id="t-frise" titre="Opérations récentes"
-        message={`${recentes} opération${recentes > 1 ? "s" : ""} documentée${recentes > 1 ? "s" : ""} par les experts dans les 30 derniers jours.`}
+        message={ops.length === recentes
+          ? `${recentes} opération${recentes > 1 ? "s" : ""} documentée${recentes > 1 ? "s" : ""} par les experts dans les 30 derniers jours, toutes ci-dessous.`
+          : `Aucune opération documentée dans les 30 derniers jours ; voici les ${ops.length} plus récentes.`}
         droite={<Link to="/operations" className="text-[13px] font-medium">Toutes</Link>} />
       <div className="flex flex-col">
         <div className="grid grid-cols-[minmax(0,240px)_minmax(0,1fr)] pb-1.5">
@@ -240,9 +243,9 @@ function Frise({ d }: { d: DonneesAccueil }) {
           const active = fin - t <= 30 * 86400000;
           return (
             <Link key={o.id} to={`/operations/${o.id}`} className="grid grid-cols-[minmax(0,240px)_minmax(0,1fr)] items-center gap-3 border-t border-grille py-2 !text-texte no-underline hover:bg-survol">
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium">{o.titre}</span>
-                <span className="text-xs text-discret">{date(o.date, false)}{o.plateformes.length ? ` · ${o.plateformes.join(", ")}` : ""}</span>
+              <span className="flex min-w-0 flex-col" title={`${o.titre} — ${o.resume}`}>
+                <span className="line-clamp-2 text-sm leading-5 font-medium">{o.titre}</span>
+                <span className="truncate text-xs text-discret">{date(o.date, false)} · {o.resume}</span>
               </span>
               <span className="relative h-3 rounded-full bg-puce">
                 <span className="absolute top-0 bottom-0 rounded-full" style={{ left: `calc(${pos(t)}% - 6px)`, width: 12, background: active ? TEINTES[0] : TEINTES[3] }} />
@@ -251,16 +254,13 @@ function Frise({ d }: { d: DonneesAccueil }) {
           );
         })}
       </div>
-      <div className="flex gap-4 text-[13px] text-second">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-full bg-accent" />Moins de 30 jours</span>
-        <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-full" style={{ background: TEINTES[3] }} />Plus ancienne</span>
-      </div>
+
     </Carte>
   );
 }
 
 export default function Accueil() {
-  const { plateforme, session } = useCtx();
+  const { plateforme, session, lecteur, peutAgir } = useCtx();
   const { data: d, error, isLoading } = useQuery({
     queryKey: ["accueil", plateforme], queryFn: () => api.get<DonneesAccueil>(`/api/accueil?plateforme=${plateforme}`),
   });
@@ -268,11 +268,11 @@ export default function Accueil() {
   return (
     <Page>
       <TitrePage titre={moi ? `Bonjour ${moi.nom}` : "Bonjour"}
-        sous={d ? <>Voici l'essentiel du dernier passage, le {dateHeure(d.passage.exporte_le)} — {nombre(d.kpi.comptes_analyses)} comptes analysés.</> : " "}
+        sous={d ? <>Voici l'essentiel de la dernière analyse, le {dateHeure(d.passage.exporte_le)} — {nombre(d.kpi.comptes_analyses)} comptes examinés.</> : " "}
         droite={<>
           <BoutonLien to="/ia" taille="lg">Poser une question à l'IA</BoutonLien>
-          <BoutonLien to={moi ? "/alertes?onglet=moi" : "/alertes"} variante="primaire" taille="lg">
-            {moi ? "Commencer par mes alertes" : "Voir les alertes"}<Chevron />
+          <BoutonLien to={moi && peutAgir ? "/alertes?onglet=moi" : "/alertes"} variante="primaire" taille="lg">
+            {moi && peutAgir ? "Commencer par mes alertes" : "Voir les alertes"}<Chevron />
           </BoutonLien>
         </>} />
       {isLoading && <Chargement />}
@@ -280,8 +280,8 @@ export default function Accueil() {
       {d && (
         <div className="grid grid-cols-12 gap-5">
           <Kpi vers="/alertes" titre="Alertes à traiter" valeur={nombre(d.kpi.a_traiter)} sous={`dont ${d.kpi.nouvelles} nouvelles, sur ${d.kpi.alertes} alertes`} />
-          <Kpi vers="/alertes?onglet=moi" titre="Alertes à moi" valeur={moi ? nombre(d.kpi.a_moi) : "—"}
-            sous={moi ? (d.kpi.a_moi_trancher ? `dont ${d.kpi.a_moi_trancher} à trancher` : "assignées à vous") : "choisissez votre profil en haut à droite"} />
+          <Kpi vers="/alertes?onglet=moi" titre="Alertes à moi" valeur={moi && !lecteur ? nombre(d.kpi.a_moi) : "—"}
+            sous={lecteur ? "profil Lecteur : consultation seulement" : moi ? (d.kpi.a_moi_trancher ? `dont ${d.kpi.a_moi_trancher} à trancher` : "assignées à vous") : "choisissez votre profil en haut à droite"} />
           <Kpi vers="/reseau" titre="Comptes retenus" valeur={nombre(d.kpi.comptes_retenus)} sous={`sur ${nombre(d.kpi.comptes_analyses)} comptes analysés`} />
           <Kpi vers="/operations" titre="Opérations récentes" valeur={nombre(d.kpi.operations_recentes)} sous={`sur ${d.kpi.operations} documentées en 2026`} />
           <Activite d={d} />
@@ -293,9 +293,6 @@ export default function Accueil() {
           <Frise d={d} />
         </div>
       )}
-      <p className={cn("m-0 text-[13px] text-discret", !d && "hidden")}>
-        Indices pour l'analyste, pas des verdicts. Passage « {d?.passage.nom} », signature {d?.passage.signature.moi} v{d?.passage.signature.version}.
-      </p>
     </Page>
   );
 }

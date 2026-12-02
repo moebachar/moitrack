@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./index.css";
 import { FournisseurContexte } from "./lib/contexte";
-import { BarreHaut } from "./components/BarreHaut";
+import { BandeauDonnees, BarreHaut, PiedDePage } from "./components/BarreHaut";
 import { Page, TitrePage } from "./components/ui";
 import Accueil from "./pages/Accueil";
 import Alertes from "./pages/Alertes";
@@ -26,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
       <BrowserRouter>
         <FournisseurContexte>
           <BarreHaut />
+          <BandeauDonnees />
           <Routes>
             <Route path="/" element={<Accueil />} />
             <Route path="/alertes" element={<Alertes />} />
@@ -37,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/ia" element={<IA />} />
             <Route path="*" element={<Introuvable />} />
           </Routes>
+          <PiedDePage />
         </FournisseurContexte>
       </BrowserRouter>
     </QueryClientProvider>

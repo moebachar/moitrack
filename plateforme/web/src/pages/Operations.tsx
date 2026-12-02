@@ -12,11 +12,11 @@ function CarteOp({ o }: { o: OperationResume }) {
     <Link to={`/operations/${o.id}`} className="flex flex-col gap-2 rounded-lg border border-bord bg-surface px-6 py-5 text-left !text-texte no-underline hover:border-accent">
       <span className="text-[13px] text-discret">{date(o.date)}{o.type === "documentee" && o.plateformes?.length ? ` · ${o.plateformes.join(", ")}` : ""}</span>
       <span className="line-clamp-2 text-[17px] leading-[25px] font-semibold">{o.titre}</span>
-      <span className="line-clamp-2 text-sm leading-[22px] text-second">{o.type === "documentee" ? o.recit : `« ${o.recit.slice(0, 160)} »`}</span>
+      <span className="line-clamp-2 text-sm leading-[22px] text-second">{o.type === "documentee" ? o.recit : o.sous_titre}</span>
       <span className="mt-1.5 w-full border-t border-grille pt-3 text-sm text-second tabular">
         {o.type === "documentee"
           ? <>{o.captures?.length ? <><strong className="font-semibold text-texte">{o.captures.length}</strong> capture{o.captures.length > 1 ? "s" : ""} d'experts</> : "Documentée par Antibot4Navalny"}</>
-          : <><strong className="font-semibold text-texte">{o.n_comptes}</strong> comptes liés</>}
+          : <>1 auteur + <strong className="font-semibold text-texte">{o.n_reprises}</strong> compte{(o.n_reprises ?? 0) > 1 ? "s" : ""} qui l'ont repris</>}
       </span>
     </Link>
   );
@@ -61,7 +61,7 @@ export function Operation() {
             <div className="text-[15px] text-second">
               {o.type === "documentee"
                 ? <>Plateformes : <strong className="font-semibold text-texte">{o.plateformes?.join(", ")}</strong></>
-                : <>Cible : <strong className="font-semibold text-texte">{o.cible}</strong> · <strong className="font-semibold text-texte">{o.comptes.length}</strong> comptes liés</>}
+                : <>{o.sous_titre} · {o.cible}</>}
             </div>
           </div>
 
@@ -77,6 +77,14 @@ export function Operation() {
             )}
           </section>
 
+          {o.type === "documentee" && (!o.captures || o.captures.length === 0) && (
+            <section className="flex flex-col gap-2">
+              <h2 className="m-0 text-lg leading-[26px] font-semibold">Captures publiées par les experts</h2>
+              <p className="m-0 rounded-lg border border-bord bg-surface px-4 py-3 text-sm text-second">
+                Aucune capture enregistrée pour cette opération. Le récit ci-dessus vient de la publication de l'expert (lien « Lire la source »).
+              </p>
+            </section>
+          )}
           {o.captures && o.captures.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="m-0 text-lg leading-[26px] font-semibold">Captures publiées par les experts</h2>

@@ -36,8 +36,8 @@ async function appel<T>(chemin: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   get: <T,>(chemin: string) => appel<T>(chemin),
-  post: <T,>(chemin: string, corps?: unknown) =>
-    appel<T>(chemin, { method: "POST", body: corps === undefined ? undefined : JSON.stringify(corps) }),
+  post: <T,>(chemin: string, corps?: unknown, signal?: AbortSignal) =>
+    appel<T>(chemin, { method: "POST", body: corps === undefined ? undefined : JSON.stringify(corps), signal }),
 };
 
 export const urlMedia = (id: string, vignette = false) =>

@@ -31,6 +31,20 @@ Pour développer l'interface avec rechargement à chaud : `npm run dev` (http://
 | Réseau | `export/graphe.json` ; groupes suspects de `run.json` |
 | IA | Qwen3-8B local via Ollama (`moitrack/llm.py` pour le lancer) ; réponses vérifiées : un renvoi inventé est retiré |
 
+Passage affiché : celui nommé dans `sorties/plateforme.txt` (sinon l'export le plus récent). Si le passage change
+pendant une session, un bandeau prévient l'analyste. Les heures sont affichées à l'heure de Paris.
+
+## IA et démo
+
+La carte graphique est partagée avec la lecture des vidéos (OCR, voix) : une question attend au plus 90 s
+(`MOITRACK_IA_DELAI`), une seule à la fois ; sinon la page affiche « IA occupée » sans bloquer le reste.
+Les réponses calculées sont gardées par passage et rendues instantanément ensuite. Avant une démo, quand la
+carte est libre, pré-calculer les questions d'exemple et les synthèses (sans limite de temps) :
+
+```powershell
+.venv\Scripts\python -m plateforme.api.precalcul            # --question "…" pour en ajouter, --refaire pour recalculer
+```
+
 Le serveur n'écrit que dans `data/plateforme.sqlite` (avis, assignations, journal, synthèses) — hors de git :
 ce sont des avis sur des comptes réels. Un nouveau passage exporté est pris en compte sans redémarrer.
 

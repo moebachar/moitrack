@@ -6,7 +6,7 @@ import { createColumnHelper, flexRender, getCoreRowModel, getPaginationRowModel,
   type SortingState } from "@tanstack/react-table";
 import { api, lienCompte } from "../lib/api";
 import { useCtx } from "../lib/contexte";
-import { arobase, relatif } from "../lib/format";
+import { arobase, nomPlateforme, relatif } from "../lib/format";
 import type { LigneAlerte, Statut } from "../lib/types";
 import { Avatar, BadgePlateforme, BadgeStatut, Bouton, Carte, Chargement, Chevron, Erreur, Page, Segmente, TitrePage, cn, libelleStatut } from "../components/ui";
 
@@ -17,11 +17,16 @@ const h = createColumnHelper<LigneAlerte>();
 const ORDRE_STATUT: Record<Statut, number> = { a_trancher: 0, nouveau: 1, en_cours: 2, decide: 3 };
 
 export default function Alertes() {
-  const { plateforme, profil } = useCtx();
+  const { plateforme, profil, peutAgir } = useCtx();
   const [params, setParams] = useSearchParams();
   const onglet = (params.get("onglet") as Onglet) || "traiter";
   const [statut, setStatut] = useState<"tous" | Statut>("tous");
-  const [tri, setTri] = useState<SortingState>([]);
+  const [tri, setTriEtat] = useState<SortingState>(() => JSON.parse(sessionStorage.getItem("moitrack.tri") || "[]"));
+  const setTri = (t: SortingState | ((x: SortingState) => SortingState)) => setTriEtat((avant) => {
+    const apres = typeof t === "function" ? t(avant) : t;
+    sessionStorage.setItem("moitrack.tri", JSON.stringify(apres));
+    return apres;
+  });
   const nav = useNavigate();
   const { data, error, isLoading } = useQuery({
     queryKey: ["alertes", onglet, plateforme, profil],
@@ -54,7 +59,7 @@ export default function Alertes() {
     <Page>
       <TitrePage titre="Alertes"
         sous={data ? <>{data.totaux.toutes} comptes signalés au dernier passage. Ouvrez une ligne pour voir pourquoi le compte est signalé.</> : " "}
-        droite={<Bouton variante="primaire" taille="lg" onClick={ouvrirProchaine}>Ouvrir ma prochaine alerte<Chevron /></Bouton>} />
+        droite={peutAgir && <Bouton variante="primaire" taille="lg" onClick={ouvrirProchaine}>Ouvrir ma prochaine alerte<Chevron /></Bouton>} />
       <Carte>
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-bord px-5">
           <div role="tablist" aria-label="Filtrer les alertes" className="flex gap-6">
@@ -105,7 +110,8 @@ export default function Alertes() {
                     </span>
                   </span>
                   <span><BadgePlateforme plateforme={l.plateforme} /></span>
-                  <span className="leading-5">{l.raison}{l.n_raisons > 1 && <span className="text-discret"> · +{l.n_raisons - 1}</span>}</span>
+                  <span className="leading-5">{l.raison}{l.n_raisons > 1 && <span className="text-discret"> · +{l.n_raisons - 1}</span>}
+                    {l.deja_verifie && <span className="block text-[13px] font-medium text-second">{l.deja_verifie}</span>}</span>
                   <span><BadgeStatut statut={l.statut} /></span>
                   <span className="flex min-w-0 items-center gap-2">
                     {l.assigne ? (
@@ -130,8 +136,9 @@ export default function Alertes() {
         )}
         {data && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-[13px] text-discret">
-            <span>{lignes.length} alerte{lignes.length > 1 ? "s" : ""} affichée{lignes.length > 1 ? "s" : ""} sur {total}
-              {plateforme !== "toutes" ? ` · plateforme : ${plateforme}` : ""}
+            <span>{tri.length === 0 ? "Ordre : à trancher, puis nouvelles, en cours, décidées ; les plus suspectes d'abord. " : "Tri choisi (cliquez sur un titre de colonne pour le changer). "}
+              {lignes.length} alerte{lignes.length > 1 ? "s" : ""} affichée{lignes.length > 1 ? "s" : ""} sur {total}
+              {plateforme !== "toutes" ? ` · plateforme : ${nomPlateforme(plateforme)}` : ""}
               {table.getPageCount() > 1 ? ` · page ${page.pageIndex + 1} sur ${table.getPageCount()}` : ""}</span>
             <span className="flex gap-2">
               <Bouton taille="sm" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()} className="disabled:text-eteint disabled:cursor-default">Précédent</Bouton>

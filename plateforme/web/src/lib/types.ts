@@ -5,7 +5,7 @@ export interface Membre { id: string; nom: string; role: string }
 
 export interface Passage {
   id: string; nom: string; exporte_le: string; comptes_analyses: number; comptes_retenus: number; alertes: number;
-  signature: { moi: string; version: number; fichier: string };
+  signature: { moi: string; version: number | string; fichier: string }; libelle?: string;
 }
 
 export interface Session {
@@ -18,7 +18,7 @@ export interface CompteResume {
 }
 
 export interface LigneAlerte extends CompteResume {
-  raison: string; n_raisons: number; statut: Statut; assigne: string | null; assigne_nom: string | null;
+  raison: string; n_raisons: number; statut: Statut; deja_verifie?: string | null; assigne: string | null; assigne_nom: string | null;
   derniere_publication: string | null; score: number;
 }
 
@@ -44,6 +44,7 @@ export interface Extrait {
 
 export interface Raison {
   regle: string; libelle: string; preuve: string; source: string; poids: number | null; extraits: Extrait[];
+  comptes_cites?: { pseudo: string; id?: string; retenu?: boolean }[];
 }
 
 export interface AvisEnregistre {
@@ -72,7 +73,7 @@ export interface Fiche extends CompteResume {
 export interface OperationResume {
   id: string; type: "documentee" | "detectee"; date: string; titre: string; cible: string; recit: string;
   lien: string | null; plateformes?: string[]; n_comptes?: number; comptes?: string[]; moi?: string;
-  captures?: { fichier: string; contenu: string; operation: string }[]; media?: string;
+  captures?: { fichier: string; contenu: string; operation: string }[]; media?: string; sous_titre?: string; n_reprises?: number;
 }
 
 export interface OperationDetail extends Omit<OperationResume, "comptes"> {
@@ -83,5 +84,5 @@ export interface Source { n: number; type: string; titre: string; lien: string; 
 export interface Phrase { texte: string; sources: number[] }
 export interface ReponseIA {
   erreur?: string; suffisant?: boolean; phrases?: Phrase[]; sources?: Source[]; question?: string; genere_le?: string;
-  titre?: string; sous?: string; champs?: { nom: string; valeur: string }[]; media?: string;
+  titre?: string; sous?: string; champs?: { nom: string; valeur: string }[]; media?: string; deja_calculee?: boolean; occupee?: boolean;
 }

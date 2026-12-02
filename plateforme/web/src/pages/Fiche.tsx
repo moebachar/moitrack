@@ -16,10 +16,28 @@ const OPTIONS = [
   { id: "autre", lib: "Autre faux compte", aide: "Compte inauthentique, mais sans lien avec cette campagne." },
   { id: "nsp", lib: "Je ne sais pas", aide: "Les indices ne suffisent pas pour trancher." },
 ];
-const LIB_SCORE: Record<string, string> = {
-  regles: "Règles sourcées (signature)", ia: "IA sur les signes (complète)", ia_sans_profil: "IA sans les signes de profil",
-  gnn: "Réseau de neurones sur le graphe (GNN)", gnn_sans_profil: "GNN sans les signes de profil", pagerank: "Proximité des comptes déjà confirmés (PageRank)",
+// Libellés pour un analyste non technicien (recette du 2 déc.) ; le nom technique reste dans l'info-bulle
+const LIB_SCORE: Record<string, [string, string]> = {
+  regles: ["Raisons tirées des rapports d'experts", "règles sourcées de la signature"],
+  ia: ["Apprentissage sur les signes du compte", "modèle « IA complète »"],
+  ia_sans_profil: ["Apprentissage sans les signes de profil", "modèle « IA sans signes de profil »"],
+  gnn: ["Apprentissage sur le réseau des comptes", "GNN (réseau de neurones sur le graphe)"],
+  gnn_sans_profil: ["Réseau des comptes, sans les signes de profil", "GNN sans signes de profil"],
+  pagerank: ["Proximité avec des bots déjà confirmés", "PageRank personnalisé"],
 };
+const LIB_RETENU: Record<string, string> = {
+  "alerte des règles": "il déclenche une alerte", "groupe suspect": "il fait partie d'un groupe suspect",
+  "étiqueté": "il a déjà été vérifié", "top 100 regles": "il est parmi les 100 plus suspects selon les raisons",
+  "top 100 ia": "il est parmi les 100 plus suspects selon l'apprentissage",
+  "top 100 ia_sans_profil": "il est parmi les 100 plus suspects selon l'apprentissage sans profil",
+  "top 100 gnn": "il est parmi les 100 plus suspects selon le réseau des comptes",
+  "top 100 gnn_sans_profil": "il est parmi les 100 plus suspects selon le réseau des comptes (sans profil)",
+  "top 100 pagerank": "il est parmi les 100 plus proches de bots confirmés",
+};
+// Source lisible : sans chemins de code ni noms d'algorithmes (le texte complet reste dans l'info-bulle)
+const sourceLisible = (t: string) =>
+  t.replace(/\s*\((?:[^()]*\/)?[\w.]+\.py\)/g, "").replace(/\s*[;,]?\s*[^;,]*\b[\w./-]+\.py\b/g, "").replace(/empreintes?\s+PDQ\s*\+\s*DINOv2/gi, "comparaison des images")
+    .replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
 const MAX_RAISONS = 5;
 
 function Media({ id, type, className }: { id: string; type?: string; className?: string }) {
@@ -32,6 +50,15 @@ function Media({ id, type, className }: { id: string; type?: string; className?:
 const texteDePreuve = (p: string) =>
   p.replace(/\s*\(\s*https?:\/\/[^)\s]+\s*\)/g, "").replace(/https?:\/\/\S+/g, "une publication").replace(/\s+/g, " ").trim();
 
+// Lien qui quitte la plateforme : signalé (recette du 2 déc. : « lien externe sans le signaler »)
+export function LienExterne({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={className} title="S'ouvre sur la plateforme d'origine, dans un nouvel onglet">
+      {children}<span aria-hidden> ↗</span><span className="sr-only"> (nouvel onglet, site externe)</span>
+    </a>
+  );
+}
+
 function CarteRaison({ r, n }: { r: Raison; n: number }) {
   const [ouverte, setOuverte] = useState(false);
   return (
@@ -43,7 +70,15 @@ function CarteRaison({ r, n }: { r: Raison; n: number }) {
           Preuve : {texteDePreuve(r.preuve)} ·{" "}
           <LienTexte onClick={() => setOuverte(!ouverte)} aria-expanded={ouverte}>{ouverte ? "Masquer la preuve" : "Voir la preuve"}</LienTexte>
         </div>
-        <div className="text-[13px] leading-5 text-discret">Source : {r.source}</div>
+        {r.comptes_cites && r.comptes_cites.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-second">
+            Comptes cités :
+            {r.comptes_cites.map((c) => c.retenu && c.id
+              ? <Link key={c.pseudo} to={lienCompte(c.id)} className="rounded-full border border-bord px-2 py-0.5 font-medium no-underline hover:bg-survol">@{c.pseudo}</Link>
+              : <span key={c.pseudo} className="rounded-full border border-dashed border-bord px-2 py-0.5" title="Compte sans fiche dans cette analyse">@{c.pseudo}</span>)}
+          </div>
+        )}
+        <div className="text-[13px] leading-5 text-discret" title={r.source}>Source : {sourceLisible(r.source)}</div>
         {ouverte && (
           <div className="mt-1.5 flex flex-col rounded-md bg-page px-4 py-1">
             {r.extraits.length === 0 && (
@@ -51,7 +86,7 @@ function CarteRaison({ r, n }: { r: Raison; n: number }) {
             )}
             {r.extraits.map((e) => (
               <div key={e.lien} className="flex flex-col gap-1 border-b border-bord py-3 last:border-b-0">
-                <div className="text-[13px] text-discret">{e.contexte} · {dateHeure(e.date)} · <a href={e.lien} target="_blank" rel="noreferrer">ouvrir la publication</a></div>
+                <div className="text-[13px] text-discret">{e.contexte} · {dateHeure(e.date)} · <LienExterne href={e.lien}>voir la publication d'origine</LienExterne></div>
                 {e.texte && <div className="text-sm leading-[22px] whitespace-pre-line">« {e.texte} »</div>}
                 {e.texte_lu && <div className="text-[13px] leading-5 text-second">Texte lu dans le média : « {e.texte_lu} »</div>}
                 {e.medias.length > 0 && (
@@ -102,7 +137,7 @@ function PreuveVisuelle({ f }: { f: TFiche }) {
         <figure className="m-0 flex flex-col gap-2.5">
           <div className="h-[260px] overflow-hidden rounded-lg border border-bord"><Media id={v.media} type={v.media_type} /></div>
           <figcaption className="text-sm"><strong className="font-semibold">Publié par {arobase(f.pseudo, f.plateforme)}</strong><br />
-            <span className="text-[13px] text-discret">le {dateHeure(v.date)} · {v.post && <a href={v.post} target="_blank" rel="noreferrer">ouvrir la publication</a>}</span></figcaption>
+            <span className="text-[13px] text-discret">le {dateHeure(v.date)} · {v.post && <LienExterne href={v.post}>voir la publication d'origine</LienExterne>}</span></figcaption>
         </figure>
         <div className="flex flex-col gap-3 text-sm leading-[22px]">
           <div className="flex flex-col gap-1"><span className="text-[13px] font-medium text-second">Nom de média lu</span><span className="text-[15px] font-medium">« {v.nom_lu} »</span></div>
@@ -131,7 +166,7 @@ function LignePublication({ p }: { p: Publication }) {
         {(p.repond_a || p.cite) && <span className="text-second">{p.repond_a ? `Répond à @${p.repond_a}` : ""}{p.cite ? ` en citant @${p.cite}` : ""} : </span>}
         {p.texte ? `« ${p.texte.slice(0, 280)}${p.texte.length > 280 ? "…" : ""} »` : <span className="text-discret">(sans texte)</span>}
         {p.medias.length > 0 && <span className="text-discret"> · {p.medias.length} média{p.medias.length > 1 ? "s" : ""}</span>}
-        {p.url && <> · <a href={p.url} target="_blank" rel="noreferrer" className="text-[13px]">ouvrir</a></>}
+        {p.url && <> · <LienExterne href={p.url} className="text-[13px]">voir l'original</LienExterne></>}
       </span>
     </div>
   );
@@ -182,7 +217,7 @@ function SectionsRepliees({ f }: { f: TFiche }) {
                 <span className="text-[13px] text-discret">
                   {l.personne_visee ? `Personne visée : ${l.personne_visee}` : "Aucune personne accusée"}
                   {l.media_presente_comme_source ? ` · Média présenté comme source : ${l.media_presente_comme_source}` : ""}
-                  {l.denonce_ou_refute ? " · le post dénonce ce contenu" : ""} · <a href={l.post_id} target="_blank" rel="noreferrer">publication</a>
+                  {l.denonce_ou_refute ? " · le post dénonce ce contenu" : ""} · <LienExterne href={l.post_id}>publication d'origine</LienExterne>
                 </span>
               </div>
             ))}
@@ -194,10 +229,10 @@ function SectionsRepliees({ f }: { f: TFiche }) {
           <thead><tr className="text-left text-[13px] text-second">
             <th className="border-b border-bord py-2.5 font-medium">Méthode</th>
             <th className="border-b border-bord py-2.5 text-right font-medium">Score</th>
-            <th className="border-b border-bord py-2.5 text-right font-medium">Rang (1 = plus suspect)</th></tr></thead>
+            <th className="border-b border-bord py-2.5 text-right font-medium">Classement (1 = plus suspect)</th></tr></thead>
           <tbody>
             {Object.entries(f.scores || {}).map(([k, v]) => (
-              <tr key={k}><td className="border-b border-grille py-2.5">{LIB_SCORE[k] ?? k}</td>
+              <tr key={k}><td className="border-b border-grille py-2.5" title={LIB_SCORE[k]?.[1]}>{LIB_SCORE[k]?.[0] ?? k}</td>
                 <td className="border-b border-grille py-2.5 text-right">{v.toFixed(2).replace(".", ",")}</td>
                 <td className="border-b border-grille py-2.5 text-right text-discret">{f.rangs?.[k] ? nombre(f.rangs[k]) : "—"}</td></tr>
             ))}
@@ -207,7 +242,8 @@ function SectionsRepliees({ f }: { f: TFiche }) {
           <p className="m-0 mt-3 text-sm text-second">Autres signes plus faibles : {autres.map((r) => r.libelle.toLowerCase()).join(" ; ")}.</p>
         )}
         <p className="m-0 mt-3 text-[13px] leading-5 text-second">
-          Un score sert à repérer, pas à prouver. Retenu parce que : {f.pourquoi_retenu?.join(", ")}. Passage « {f.passage} ».
+          Un score sert à repérer, pas à prouver. Ce compte est dans l'analyse parce que{" "}
+          {(f.pourquoi_retenu ?? []).map((x) => LIB_RETENU[x] ?? x).join(" ; ")}.
         </p>
       </Repliable>
     </Carte>

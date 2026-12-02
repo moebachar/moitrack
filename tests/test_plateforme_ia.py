@@ -27,5 +27,17 @@ def test_rien_de_valide():
     assert r["sources"] == [] and "n'a pas pu" in r["phrases"][0]["texte"]
 
 
+def test_valeurs_manquantes_filtrees():
+    from plateforme.api.ia import _v
+    assert [_v(x) for x in (None, float("nan"), "nan", " NaN ", "", "None")] == [None] * 6
+    assert _v("Raphaël Glucksmann") == "Raphaël Glucksmann"
+
+
+def test_question_recente_et_cle():
+    from plateforme.api.ia import RECENT, _norm, cle_question
+    assert RECENT.search(_norm("Résume l'opération la plus récente"))
+    assert cle_question("Résume l'opération  la plus RÉCENTE ?") == cle_question("resume l operation la plus recente")
+
+
 def test_dates_en_francais():
     assert _dates("Résume l'opération du 26 novembre") == ["2026-11-26"]

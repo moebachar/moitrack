@@ -1,6 +1,7 @@
-// IA : questions en français sur les données et synthèses prêtes. IA locale (Qwen3-8B via Ollama) ;
-// chaque phrase renvoie à ses sources ; mention constante « Suggestion de l'IA, à vérifier ».
-import { useState } from "react";
+// IA : questions en français sur les données et synthèses prêtes. IA locale ; chaque phrase renvoie à ses sources ;
+// mention constante « Suggestion de l'IA, à vérifier ». Recette du 2 déc. : attente limitée, bouton « Annuler »,
+// message « IA occupée », réponses déjà calculées rendues tout de suite, le reste de l'interface reste utilisable.
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, urlMedia } from "../lib/api";
@@ -8,11 +9,9 @@ import { dateHeure } from "../lib/format";
 import type { ReponseIA } from "../lib/types";
 import { Bouton, Carte, IconeInfo, MentionIA, Page, Renvoi, TitrePage, cn } from "../components/ui";
 
-const EXEMPLES = [
-  { q: "Résume l'opération du 26 novembre", sous: "à propos des opérations documentées" },
-  { q: "Quels comptes relaient des vidéos aux couleurs du Monde ?", sous: "à propos des preuves" },
-  { q: "Quels comptes agissent en groupe, et pourquoi ?", sous: "à propos du réseau" },
-];
+type Etat = { disponible: boolean; occupee: boolean; delai_s: number; message: string | null };
+type Exemple = { q: string; sous: string; prete: boolean };
+type Synthese = { cle: string; titre: string; desc: string; prete: boolean };
 
 function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
   if (r.erreur) {
@@ -33,7 +32,7 @@ function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
         <MentionIA />
       </div>
       {r.media && (
-        <div className="h-[220px] max-w-[420px] overflow-hidden rounded-lg border border-bord bg-[#1A1D21]">
+        <div className="h-[220px] max-w-[420px] shrink-0 overflow-hidden rounded-lg border border-bord bg-[#1A1D21]">
           <video src={urlMedia(r.media)} poster={urlMedia(r.media, true)} controls preload="none" className="h-full w-full object-contain" />
         </div>
       )}
@@ -47,7 +46,7 @@ function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
           ))}
         </dl>
       )}
-      <ul className="m-0 flex list-disc max-w-[780px] flex-col gap-2.5 pl-5 text-base leading-[26px]">
+      <ul className="m-0 flex max-w-[780px] list-disc flex-col gap-2.5 pl-5 text-base leading-[26px]">
         {phrases.map((p, i) => (
           <li key={i}><span>{p.texte}</span>{p.sources.map((n) => <Renvoi key={n} n={n} vers={lien(n)} />)}</li>
         ))}
@@ -68,10 +67,23 @@ function Document({ r, titre }: { r: ReponseIA; titre?: string }) {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-grille pt-3.5 text-[13px] text-discret">
-        <span>Générée en local{r.genere_le ? ` le ${dateHeure(r.genere_le)}` : ""} · à partir des données du dernier passage</span>
+        <span>{r.deja_calculee ? "Réponse déjà calculée" : "Calculée en local"}{r.genere_le ? ` le ${dateHeure(r.genere_le)}` : ""} · à partir des données de la dernière analyse</span>
         {r.suffisant === false && <span>Les données ne suffisent pas pour répondre complètement.</span>}
       </div>
     </article>
+  );
+}
+
+function Attente({ texte, onAnnuler }: { texte: string; onAnnuler: () => void }) {
+  return (
+    <Carte className="flex flex-col gap-3 px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm text-second">{texte}</span>
+        <Bouton taille="sm" onClick={onAnnuler}>Annuler</Bouton>
+      </div>
+      <div className="h-1 overflow-hidden rounded-full bg-grille"><div className="barre-charge h-1 w-2/5 rounded-full bg-accent" /></div>
+      <span className="text-[13px] text-discret">Vous pouvez continuer à utiliser les autres pages pendant ce temps.</span>
+    </Carte>
   );
 }
 
@@ -79,23 +91,45 @@ export default function IA() {
   const [texte, setTexte] = useState("");
   const [posee, setPosee] = useState<string | null>(null);
   const [synth, setSynth] = useState<string | null>(null);
-  const etat = useQuery({ queryKey: ["ia-etat"], queryFn: () => api.get<{ disponible: boolean; modele: string; message: string | null }>("/api/ia/etat"), refetchInterval: 30000 });
-  const liste = useQuery({ queryKey: ["ia-syntheses"], queryFn: () => api.get<{ syntheses: { cle: string; titre: string; desc: string; prete: boolean }[] }>("/api/ia/syntheses") });
-  const question = useMutation({ mutationFn: (q: string) => api.post<ReponseIA>("/api/ia/question", { question: q }) });
-  const synthese = useMutation({
-    mutationFn: ({ cle, refaire }: { cle: string; refaire?: boolean }) => api.post<ReponseIA>(`/api/ia/syntheses/${cle}${refaire ? "?refaire=true" : ""}`),
-    onSuccess: () => liste.refetch(),
+  const annul = useRef<AbortController | null>(null);
+  const etat = useQuery({ queryKey: ["ia-etat"], queryFn: () => api.get<Etat>("/api/ia/etat"), refetchInterval: 15000 });
+  const exemples = useQuery({ queryKey: ["ia-exemples"], queryFn: () => api.get<{ exemples: Exemple[] }>("/api/ia/exemples") });
+  const liste = useQuery({ queryKey: ["ia-syntheses"], queryFn: () => api.get<{ syntheses: Synthese[] }>("/api/ia/syntheses") });
+  const delai = (etat.data?.delai_s ?? 90) + 10;
+
+  // chaque demande peut être annulée, et le navigateur abandonne de lui-même après le délai du serveur + 10 s
+  const demande = (chemin: string, corps?: unknown) => {
+    annul.current?.abort();
+    const c = new AbortController();
+    annul.current = c;
+    const minuteur = setTimeout(() => c.abort(), delai * 1000);
+    return api.post<ReponseIA>(chemin, corps, c.signal)
+      .catch((e) => {
+        if (c.signal.aborted) return { erreur: "Demande arrêtée. L'IA est peut-être occupée par la lecture des vidéos : réessayez plus tard." } as ReponseIA;
+        throw e;
+      })
+      .finally(() => clearTimeout(minuteur));
+  };
+  const question = useMutation({
+    mutationFn: (q: string) => demande("/api/ia/question", { question: q }),
+    onSettled: () => { exemples.refetch(); etat.refetch(); },
   });
+  const synthese = useMutation({
+    mutationFn: ({ cle, refaire }: { cle: string; refaire?: boolean }) => demande(`/api/ia/syntheses/${cle}${refaire ? "?refaire=true" : ""}`),
+    onSettled: () => { liste.refetch(); etat.refetch(); },
+  });
+  const annuler = () => annul.current?.abort();
 
   const poser = (q: string) => {
     const t = q.trim();
     if (!t) return;
-    setSynth(null); setPosee(t); setTexte("");
+    setSynth(null); setPosee(t); setTexte(""); synthese.reset();
     question.mutate(t);
   };
-  const lire = (cle: string) => { setPosee(null); setSynth(cle); synthese.mutate({ cle }); };
+  const lire = (cle: string) => { setPosee(null); question.reset(); setSynth(cle); synthese.mutate({ cle }); };
   const indisponible = etat.data && !etat.data.disponible;
   const enCours = question.isPending || synthese.isPending;
+  const prete = (cle: string) => liste.data?.syntheses.find((s) => s.cle === cle)?.prete;
 
   return (
     <Page className="gap-5">
@@ -103,14 +137,19 @@ export default function IA() {
         droite={
           <span className="inline-flex h-8 items-center gap-2 rounded-full border border-bord bg-surface px-3 text-[13px] text-second">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
-            IA locale ({etat.data?.modele ?? "…"}) : les données restent sur cette machine
+            IA locale : les données restent sur cette machine
           </span>} />
       <div role="note" className="flex items-center gap-2.5 rounded-md bg-note px-3.5 py-2.5 text-sm leading-[22px] text-second">
         <IconeInfo taille={16} /><span>Les réponses et les synthèses sont des suggestions de l'IA, à vérifier avant toute décision.</span>
       </div>
       {indisponible && (
         <div className="rounded-md border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
-          <strong className="font-semibold text-texte">IA indisponible.</strong> {etat.data?.message} Le reste de la plateforme fonctionne normalement.
+          <strong className="font-semibold text-texte">IA indisponible.</strong> {etat.data?.message} Les réponses déjà calculées restent lisibles.
+        </div>
+      )}
+      {!indisponible && etat.data?.occupee && !enCours && (
+        <div className="rounded-md border border-bord bg-surface px-4 py-3 text-sm leading-[22px] text-second">
+          <strong className="font-semibold text-texte">IA occupée.</strong> Une autre question est en cours de calcul. Les réponses marquées « prête » s'affichent tout de suite.
         </div>
       )}
 
@@ -123,7 +162,7 @@ export default function IA() {
               placeholder="Par exemple : Pourquoi ce compte est-il signalé ?"
               className="box-border w-full resize-y rounded-md border border-bord-fort px-3 py-2.5 text-[15px] leading-6 text-texte" />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[13px] text-discret">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span>
+              <span className="text-[13px] text-discret">Entrée pour envoyer · une nouvelle question peut prendre jusqu'à {etat.data?.delai_s ?? 90} secondes</span>
               <Bouton variante="primaire" disabled={!texte.trim() || enCours || !!indisponible} onClick={() => poser(texte)}>Envoyer</Bouton>
             </div>
           </Carte>
@@ -132,11 +171,11 @@ export default function IA() {
             <div className="flex flex-col gap-2.5">
               <div className="text-sm font-medium text-second">Exemples de questions</div>
               <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]">
-                {EXEMPLES.map((e) => (
-                  <button key={e.q} disabled={!!indisponible} onClick={() => poser(e.q)}
+                {exemples.data?.exemples.map((e) => (
+                  <button key={e.q} disabled={!!indisponible && !e.prete} onClick={() => poser(e.q)}
                     className="flex cursor-pointer flex-col gap-1 rounded-lg border border-bord bg-surface px-4 py-3.5 text-left text-texte hover:border-accent disabled:cursor-not-allowed disabled:opacity-60">
                     <span className="text-[15px] leading-[22px] font-medium">« {e.q} »</span>
-                    <span className="text-[13px] text-discret">{e.sous}</span>
+                    <span className="text-[13px] text-discret">{e.sous}{e.prete ? " · réponse prête" : ""}</span>
                   </button>
                 ))}
               </div>
@@ -147,22 +186,18 @@ export default function IA() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-col gap-1.5"><span className="text-[13px] text-discret">Votre question</span>
                 <span className="text-[19px] leading-7 font-semibold">{posee}</span></div>
-              <Bouton onClick={() => { setPosee(null); question.reset(); }}>Nouvelle question</Bouton>
+              <Bouton onClick={() => { annuler(); setPosee(null); question.reset(); }}>Nouvelle question</Bouton>
             </div>
           )}
-          {enCours && (
-            <Carte className="flex flex-col gap-3 px-6 py-5">
-              <div className="text-sm text-second">Recherche dans les fiches, les preuves et les opérations, puis rédaction par l'IA locale… (jusqu'à une minute)</div>
-              <div className="h-1 overflow-hidden rounded-full bg-grille"><div className="barre-charge h-1 w-2/5 rounded-full bg-accent" /></div>
-            </Carte>
-          )}
+          {question.isPending && <Attente texte="Recherche dans les fiches, les preuves et les opérations, puis rédaction par l'IA locale…" onAnnuler={annuler} />}
+          {synthese.isPending && <Attente texte={prete(synth ?? "") ? "Ouverture de la synthèse…" : "Rédaction de la synthèse par l'IA locale…"} onAnnuler={annuler} />}
           {posee && question.data && <Document r={question.data} />}
           {posee && question.error && <Document r={{ erreur: (question.error as Error).message }} />}
           {synth && synthese.data && (
             <>
               <Document r={synthese.data} titre={synthese.data.titre} />
               {synth !== "video" && !synthese.data.erreur && (
-                <div><Bouton taille="sm" disabled={enCours} onClick={() => synthese.mutate({ cle: synth, refaire: true })}>Refaire cette synthèse</Bouton></div>
+                <div><Bouton taille="sm" disabled={enCours || !!indisponible} onClick={() => synthese.mutate({ cle: synth, refaire: true })}>Refaire cette synthèse</Bouton></div>
               )}
             </>
           )}
@@ -172,17 +207,17 @@ export default function IA() {
         <aside aria-labelledby="titre-syntheses" className="flex min-w-0 flex-[1_1_320px] flex-col gap-3">
           <div>
             <h2 id="titre-syntheses" className="m-0 text-base leading-6 font-semibold">Synthèses prêtes</h2>
-            <p className="m-0 mt-0.5 text-sm leading-[22px] text-second">Faites une fois par passage, puis gardées.</p>
+            <p className="m-0 mt-0.5 text-sm leading-[21px] text-second">Faites une fois par analyse, puis gardées.</p>
           </div>
           {liste.data?.syntheses.map((s) => {
             const actif = synth === s.cle;
             return (
-              <button key={s.cle} aria-pressed={actif} disabled={enCours} onClick={() => lire(s.cle)}
-                className={cn("flex cursor-pointer flex-col gap-1 rounded-lg border px-[18px] py-4 text-left text-texte disabled:cursor-wait",
+              <button key={s.cle} aria-pressed={actif} disabled={enCours || (!s.prete && !!indisponible)} onClick={() => lire(s.cle)}
+                className={cn("flex cursor-pointer flex-col gap-1 rounded-lg border px-[18px] py-4 text-left text-texte disabled:cursor-not-allowed disabled:opacity-70",
                   actif ? "border-accent bg-accent-clair" : "border-bord bg-surface hover:border-accent")}>
                 <span className="text-[15px] leading-[22px] font-semibold">{s.titre}</span>
                 <span className="text-sm leading-[21px] text-second">{s.desc}</span>
-                <span className="text-xs text-discret">{s.prete ? "Prête" : "À générer (environ une minute)"}</span>
+                <span className="text-xs text-discret">{s.prete ? "Prête" : `À rédiger par l'IA (jusqu'à ${etat.data?.delai_s ?? 90} s)`}</span>
               </button>
             );
           })}

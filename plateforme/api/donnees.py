@@ -66,6 +66,14 @@ def dernier_export() -> Path:
         if not p.exists():
             raise FileNotFoundError(f"passage introuvable : {p}")
         return p
+    # Passage CHOISI (2 déc.) : `sorties/plateforme.txt` contient le nom du passage affiché. Sans lui, un passage
+    # d'essai (évaluation d'une signature) remplaçait sans prévenir ce que voyaient les analystes. Relu à chaque
+    # appel : changer de passage ne demande pas de redémarrer le serveur.
+    choix = config.SORTIES / "plateforme.txt"
+    if choix.exists():
+        p = config.SORTIES / choix.read_text(encoding="utf-8").strip() / "export" / "run.json"
+        if p.exists():
+            return p
     runs = sorted(config.SORTIES.glob("*/export/run.json"), key=lambda p: p.stat().st_mtime)
     if not runs:
         raise FileNotFoundError("aucun export : lancer le pipeline jusqu'à l'étape export (moitrack/export.py)")
@@ -90,6 +98,7 @@ class Donnees:
                 self._cle = cle
 
     def _charger(self, run_p: Path) -> None:
+        self.__dict__.pop("_premiers", None)          # cache calculé à la demande, à refaire pour un nouveau passage
         run = json.loads(run_p.read_text(encoding="utf-8"))
         gp = run_p.parent / "graphe.json"
         graphe = json.loads(gp.read_text(encoding="utf-8")) if gp.exists() else {"noeuds": [], "liens": []}
@@ -116,6 +125,11 @@ class Donnees:
                               columns=["account_id", "platform", "handle", "display_name", "description",
                                        "created_at", "followers", "follows", "posts_count", "label", "label_source"])
         self.accounts = acc.drop_duplicates("account_id").set_index("account_id")
+        # pseudo (sans casse) → compte ; les comptes retenus d'abord en cas d'homonymie entre plateformes
+        self.par_pseudo: dict[str, str] = {}
+        for aid, h in zip(acc["account_id"], acc["handle"]):
+            if isinstance(h, str) and h and (h.lower() not in self.par_pseudo or aid in self.comptes):
+                self.par_pseudo[h.lower()] = aid
         posts = pd.read_parquet(config.STORE / "posts.parquet",
                                 columns=["post_id", "platform", "account_id", "created_at", "text", "reply_to_account",
                                          "quote_post", "quote_account", "root_post", "n_media", "views"])
@@ -223,8 +237,17 @@ class Donnees:
         p = config.REFERENCES / "sources.csv"
         if not p.exists():
             return []
+        # « contenu » contient parfois des virgules sans guillemets : on recolle les morceaux en trop
+        # (recette du 2 déc. : légende coupée « 3 vidéos : présidentielle 2027 (Attal »)
         with p.open(encoding="utf-8") as f:
-            return [dict(r) for r in csv.DictReader(f)]
+            out = []
+            for r in csv.DictReader(f, restkey="_suite"):
+                r = dict(r)
+                suite = r.pop("_suite", None)
+                if suite:
+                    r["contenu"] = ",".join([r.get("contenu") or ""] + suite)
+                out.append(r)
+            return out
 
     def _lire_recherche_image(self) -> dict[str, list[dict]]:
         """Correspondances retenues de la recherche par l'image (vignette d'expert ↔ image clé chez un compte)."""
@@ -296,6 +319,18 @@ class Donnees:
                 "plateforme": m["platform"],
                 "n_comptes": len(self.comptes_par_sha.get(sha, [])) if sha else 1,
                 "texte_lu": self.texte_lu.get(mid), "voix": self.voix.get(mid)}
+
+    def premiere_publication(self, sha: str | None) -> dict | None:
+        """Premier compte à avoir publié ce fichier (même empreinte), avec la date."""
+        if not sha:
+            return None
+        if not hasattr(self, "_premiers"):
+            m = self.media.dropna(subset=["sha"])[["sha", "post_id", "account_id"]]
+            ts = self.posts_par_id["ts"]
+            m = m.assign(ts=m["post_id"].map(lambda x: ts.get(x))).dropna(subset=["ts"]).sort_values("ts")
+            prem = m.drop_duplicates("sha")
+            self._premiers = {h: {"compte": a, "date": t.isoformat()} for h, a, t in zip(prem["sha"], prem["account_id"], prem["ts"])}
+        return self._premiers.get(sha)
 
     def fichier_media(self, mid: str, vignette: bool) -> Path | None:
         if vignette and mid in self.vignette:

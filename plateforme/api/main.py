@@ -58,21 +58,37 @@ def _alertes(plateforme: str | None = None) -> list[dict]:
     return [c for c in D.comptes.values() if c["alerte"] and _plat_ok(c["id"], plateforme)]
 
 
+def statut_de(c: dict, s: dict) -> str:
+    """Statut de l'alerte : celui donné par l'équipe ; sinon « décidé » si le compte est DÉJÀ vérifié (bot confirmé
+    ou humain vérifié, verite_terrain), sinon « nouveau » (recette du 2 déc. : humains vérifiés affichés « Nouveau »)."""
+    st = s.get(c["id"])
+    if st and st.get("statut"):
+        return st["statut"]
+    return "decide" if c.get("etiquette") in (0, 1) else "nouveau"
+
+
 def ligne_alerte(c: dict, s: dict) -> dict:
     st = s.get(c["id"]) or {}
+    deja = {1: "Déjà vérifié : bot de la campagne", 0: "Déjà vérifié : humain"}.get(c.get("etiquette"))
     return {**D.resume_compte(c["id"]), "raison": D.raison_principale(c), "n_raisons": len(c["preuves"]),
-            "statut": st.get("statut", "nouveau"), "assigne": st.get("assigne"), "assigne_nom": nom(st.get("assigne")),
+            "statut": statut_de(c, s), "deja_verifie": deja if not st else None,
+            "assigne": st.get("assigne"), "assigne_nom": nom(st.get("assigne")),
             "derniere_publication": D.derniere_publication(c["id"]), "score": c.get("score_regles")}
 
 
+def passage_public() -> dict:
+    """Le passage tel que l'analyste le voit : une date, et le nom technique seulement pour l'info-bulle."""
+    return {**D.passage, "libelle": "Analyse du " + D.passage["exporte_le"][:10]}
+
+
 @app.get("/api/session")
-def session(x_analyste: str | None = Header(None)):
+def session(plateforme: str | None = None, x_analyste: str | None = Header(None)):
     _frais()
     s = base.suivis()
     moi = qui(x_analyste)
-    al = _alertes()
-    return {"passage": D.passage, "avertissement": D.avertissement, "equipe": equipe(), "moi": moi,
-            "a_traiter": sum(1 for c in al if (s.get(c["id"]) or {}).get("statut", "nouveau") != "decide")}
+    al = _alertes(plateforme)
+    return {"passage": passage_public(), "avertissement": D.avertissement, "equipe": equipe(), "moi": moi,
+            "a_traiter": sum(1 for c in al if statut_de(c, s) != "decide")}
 
 
 # ------------------------------------------------------------------ accueil
@@ -82,26 +98,25 @@ def accueil(plateforme: str | None = None, x_analyste: str | None = Header(None)
     s = base.suivis()
     moi = qui(x_analyste)
     al = _alertes(plateforme)
-    stat = lambda c: (s.get(c["id"]) or {}).get("statut", "nouveau")
+    stat = lambda c: statut_de(c, s)
     a_traiter = [c for c in al if stat(c) != "decide"]
     a_moi = [c for c in a_traiter if moi and (s.get(c["id"]) or {}).get("assigne") == moi["id"]]
-    fin = pd.Timestamp(D.passage["exporte_le"]).normalize()
+    fin = pd.Timestamp(D.passage["exporte_le"]).tz_convert("Europe/Paris").normalize()
 
-    # activité : publications des comptes en alerte, 30 derniers jours
-    ids_al = {c["id"] for c in al}
-    pa = D.posts_retenus[D.posts_retenus["account_id"].isin(ids_al)]
-    jours = pd.date_range(fin - timedelta(days=29), fin, tz="UTC")
-    par_jour = pa.groupby(pa["ts"].dt.normalize()).size()
-    activite = [{"jour": j.date().isoformat(), "n": int(par_jour.get(j, 0))} for j in jours]
-
-    # calendrier : publications des comptes retenus suspects (humains vérifiés exclus), 9 semaines
+    # MÊME population pour la courbe et le calendrier (recette du 2 déc. : 178 ≠ 165 sans explication) :
+    # comptes en alerte, dans un groupe suspect ou bots confirmés, humains vérifiés exclus ; jours à l'heure de Paris
     susp = {c["id"] for c in D.comptes.values() if c.get("etiquette") != 0 and _plat_ok(c["id"], plateforme)
             and (c["alerte"] or c.get("groupe") is not None or c.get("etiquette") == 1)}
     ps = D.posts_retenus[D.posts_retenus["account_id"].isin(susp)]
-    debut = fin - timedelta(days=fin.dayofweek + 7 * 8)
-    cal_j = ps.groupby(ps["ts"].dt.normalize()).size()
-    calendrier = [{"jour": j.date().isoformat(), "n": int(cal_j.get(j, 0)), "futur": bool(j > fin)}
-                  for j in pd.date_range(debut, debut + timedelta(days=62), tz="UTC")]
+    # jours CALENDAIRES à Paris (dates simples) : avec des heures, le changement d'heure du 25 oct. décalait tout
+    # le calendrier d'une heure et le vidait (recette : courbe 164, calendrier 0 pour le même jour)
+    par_jour = ps.groupby(ps["ts"].dt.tz_convert("Europe/Paris").dt.date).size().to_dict()
+    f = fin.date()
+    activite = [{"jour": (f - timedelta(days=k)).isoformat(), "n": int(par_jour.get(f - timedelta(days=k), 0))}
+                for k in range(29, -1, -1)]
+    debut = f - timedelta(days=f.weekday() + 7 * 8)
+    calendrier = [{"jour": (debut + timedelta(days=k)).isoformat(), "n": int(par_jour.get(debut + timedelta(days=k), 0)),
+                   "futur": debut + timedelta(days=k) > f} for k in range(63)]
 
     plat = D.posts.groupby("platform").size().to_dict()
     plateformes = [{"plateforme": p, "n": int(plat.get(p, 0))} for p in ("x", "telegram", "bluesky", "tumblr")]
@@ -109,9 +124,10 @@ def accueil(plateforme: str | None = None, x_analyste: str | None = Header(None)
     statuts = Counter(stat(c) for c in al)
     dernieres = sorted((ligne_alerte(c, s) for c in al), key=lambda r: r["derniere_publication"] or "", reverse=True)[:5]
     ops = D.operations_documentees
-    recentes = [o for o in ops if o["date"] and pd.Timestamp(o["date"], tz="UTC") >= fin - timedelta(days=30)]
+    recentes = [o for o in ops if o["date"] and pd.Timestamp(o["date"], tz="Europe/Paris") >= fin - timedelta(days=30)]
     return {
-        "passage": D.passage,
+        "passage": passage_public(),
+        "n_comptes_courbe": len(susp),
         "kpi": {"a_traiter": len(a_traiter), "nouvelles": statuts.get("nouveau", 0), "a_moi": len(a_moi),
                 "a_moi_trancher": sum(1 for c in a_moi if stat(c) == "a_trancher"),
                 "alertes": len(al), "comptes_retenus": sum(1 for c in D.comptes.values() if _plat_ok(c["id"], plateforme)),
@@ -123,8 +139,9 @@ def accueil(plateforme: str | None = None, x_analyste: str | None = Header(None)
         "medias_imites": D.medias_imites([c for c in D.comptes.values() if _plat_ok(c["id"], plateforme)])[:5],
         "dernieres": dernieres,
         "calendrier": calendrier,
-        "operations": [{"id": o["id"], "date": o["date"], "titre": o["cible"], "plateformes": o["plateformes"]}
-                       for o in ops[:6]],
+        # toutes les opérations des 30 derniers jours (le texte annonce ce nombre ; recette : 9 annoncées, 6 montrées)
+        "operations": [{"id": o["id"], "date": o["date"], "titre": o["cible"], "resume": o["resume"],
+                        "plateformes": o["plateformes"]} for o in (recentes or ops[:6])],
     }
 
 
@@ -154,7 +171,7 @@ def prochaine(apres: str | None = None, x_analyste: str | None = Header(None)):
     s = base.suivis()
     moi = qui(x_analyste)
     lignes = [ligne_alerte(c, s) for c in _alertes()]
-    lignes.sort(key=lambda l: -(l["score"] or 0))
+    lignes.sort(key=lambda l: (l["statut"] == "decide", -(l["score"] or 0)))
     cands = [l for l in lignes if moi and l["assigne"] == moi["id"] and l["statut"] != "decide"]
     cands += [l for l in lignes if not l["assigne"] and l["statut"] == "nouveau"]
     cands += [l for l in lignes if l["statut"] == "a_trancher"]
@@ -174,6 +191,18 @@ def _extraits(c: dict, pv: dict) -> list[dict]:
                         "contexte": (f"Répond à @{p['repond_a']}" if p["repond_a"] else "Publication")
                                     + (f" en citant @{p['cite']}" if p["cite"] else ""),
                         "texte_lu": lu[0][:400] if lu else None, "medias": [m["id"] for m in p["medias"]]})
+    if not out and pv["regle"] in ("meme_video", "meme_texte", "amplifie_un_signale"):
+        # « même vidéo que @a, @b » : la preuve vient de la comparaison des images (empreintes) ; on montre les
+        # médias de ce compte, et pour chacun les autres comptes qui ont publié EXACTEMENT le même fichier
+        med = D.media[(D.media["account_id"] == c["id"]) & D.media["sha"].notna()]
+        med = med.assign(n=med["sha"].map(lambda h: len(D.comptes_par_sha.get(h, [])))).sort_values("n", ascending=False)
+        for r in med.drop_duplicates("sha").head(3).itertuples():
+            p = D.post(r.post_id) or {}
+            autres = [D.pseudo(a) for a in D.comptes_par_sha.get(r.sha, []) if a != c["id"]]
+            out.append({"date": p.get("date"), "lien": r.post_id, "texte": (p.get("texte") or "")[:300],
+                        "contexte": ("Même fichier publié aussi par " + ", ".join("@" + x for x in autres[:6])) if autres
+                                    else "Média de ce compte (ressemblance d'image avec les comptes cités)",
+                        "texte_lu": (D.texte_lu.get(r.media_id) or "")[:300] or None, "medias": [r.media_id]})
     if not out and pv["regle"] in REGLES_REPONSES:   # les réponses qui citent le post d'un autre compte
         pr = D.posts_retenus[(D.posts_retenus["account_id"] == c["id"]) & D.posts_retenus["reply_to_account"].notna()
                              & D.posts_retenus["quote_account"].notna()].head(3)
@@ -184,6 +213,10 @@ def _extraits(c: dict, pv: dict) -> list[dict]:
                         "texte_lu": None, "medias": []})
     return out
 
+
+PSEUDO = __import__("re").compile(r"@([A-Za-z0-9_.]{2,40}[A-Za-z0-9_])")
+LIB_LIEN = {"meme_video": "même vidéo", "meme_texte": "même texte", "cite_un_semeur": "cité en réponse",
+            "amplifie_un_signale": "amplifié par ce compte"}
 
 REGLES_REPONSES = {"cite_un_semeur", "multi_cibles", "rafale", "texte_court", "semeur_media", "cible_media"}
 
@@ -202,9 +235,23 @@ def fiche(cid: str, x_analyste: str | None = Header(None)):
     groupe = D.groupes.get(c.get("groupe")) if c.get("groupe") is not None else None
     membres = []
     if groupe:
-        membres = [v for v, x in D.comptes.items() if x.get("groupe") == c["groupe"] and v != cid]
-    lies = list(dict.fromkeys(voisins + membres))
-    raisons = [{**pv, "poids": D.regles.get(pv["regle"], {}).get("poids"), "extraits": _extraits(c, pv)}
+        # membres du groupe : par leur pseudo dans run.json (tous, même ceux sans fiche), puis ceux du même groupe
+        noms = [h.strip().lstrip("@") for h in str(groupe.get("comptes") or "").split(",") if h.strip()]
+        membres = [D.par_pseudo[h.lower()] for h in noms if h.lower() in D.par_pseudo]
+        membres += [v for v, x in D.comptes.items() if x.get("groupe") == c["groupe"]]
+        membres = [v for v in dict.fromkeys(membres) if v != cid]
+    # comptes cités dans les raisons (« même vidéo que @a, @b »…)
+    cites: dict[str, str] = {}
+    for pv in c["preuves"]:
+        for h in PSEUDO.findall(pv.get("preuve") or ""):
+            aid = D.par_pseudo.get(h.lower())
+            if aid and aid != cid:
+                cites.setdefault(aid, LIB_LIEN.get(pv["regle"], "cité dans une raison"))
+    lies = list(dict.fromkeys(voisins + list(cites) + membres))
+    raisons = [{**pv, "poids": D.regles.get(pv["regle"], {}).get("poids"), "extraits": _extraits(c, pv),
+                "comptes_cites": [{"pseudo": h, **({"id": D.par_pseudo[h.lower()], "retenu": D.par_pseudo[h.lower()] in D.comptes}
+                                                   if h.lower() in D.par_pseudo else {})}
+                                  for h in dict.fromkeys(PSEUDO.findall(pv.get("preuve") or ""))]}
                for pv in c["preuves"]]
     avis = [{**a, "analyste_nom": nom(a["analyste"]), "verdict_libelle": base.VERDICTS[a["verdict"]]}
             for a in base.avis_de(cid)]
@@ -240,12 +287,15 @@ def fiche(cid: str, x_analyste: str | None = Header(None)):
         "lectures_ia": c.get("lectures_llm") or [],
         "publications": [D.post(p) for p in pubs["post_id"].head(8)],
         "medias": [D.media_resume(m) for m in med["media_id"].head(12)],
-        "comptes_lies": [{**D.resume_compte(v), "lien": D.types_liens.get((cid, v)) or (["même groupe"] if v in membres else [])}
-                         for v in lies[:30]],
+        "comptes_lies": [{**D.resume_compte(v), "lien": D.types_liens.get((cid, v))
+                          or ([cites[v]] if v in cites else ["même groupe suspect"] if v in membres else [])}
+                         for v in lies[:80]],
         "n_comptes_lies": len(lies),
         "groupe": groupe,
         "visuelle": visuelle,
-        "suivi": {**s, "statut_libelle": LIB_STATUT[s["statut"]], "assigne_nom": nom(s.get("assigne"))},
+        "suivi": {**s, "statut": statut_de(c, {cid: s} if s.get("maj") else {}),
+                  "statut_libelle": LIB_STATUT[statut_de(c, {cid: s} if s.get("maj") else {})],
+                  "assigne_nom": nom(s.get("assigne"))},
         "avis": avis,
         "mon_avis": next((a for a in reversed(avis) if moi and a["analyste"] == moi["id"]), None),
         "signale_le": D.passage["exporte_le"],
@@ -305,10 +355,15 @@ def _op_detectee(o: dict) -> dict:
         citeurs = json.loads(o.get("quoters", "[]").replace("'", '"'))
     except Exception:
         citeurs = []
-    comptes = [o["seeder"]] + [q for q in citeurs if q != o["seeder"]]
+    citeurs = [q for q in dict.fromkeys(citeurs) if q != o["seeder"]]
+    comptes = [o["seeder"]] + citeurs
+    texte = " ".join((o.get("seed_text") or "").split())
+    extrait = (texte[:90] + "…") if len(texte) > 90 else texte
+    # titre = le début de la publication poussée (recette : « même titre partout ») ; compte = auteur + reprises
     return {"id": o["operation"], "type": "detectee", "date": (o.get("seed_time") or "")[:10],
-            "titre": f"Même publication poussée par {o.get('n_quoters')} comptes",
-            "cible": f"{o.get('n_targets')} cible(s) visée(s) par les réponses",
+            "titre": f"« {extrait} »" if extrait else f"Publication de @{D.pseudo(o['seeder'])}",
+            "sous_titre": f"Publiée par @{D.pseudo(o['seeder'])}, reprise par {len(citeurs)} compte{'s' if len(citeurs) > 1 else ''}",
+            "cible": f"{o.get('n_targets')} cible(s) visée(s) par les réponses", "n_reprises": len(citeurs),
             "recit": (o.get("seed_text") or "").strip(), "lien": o.get("seed_uri"),
             "media": o.get("seed_media"), "n_comptes": len(comptes), "comptes": comptes,
             "delai_min": _num(o.get("first_quote_delay_min")), "ecart_median_s": _num(o.get("median_gap_s"))}
@@ -327,7 +382,7 @@ def _op_documentee(o: dict) -> dict:
 def operations():
     _frais()
     return {"documentees": [_op_documentee(o) for o in D.operations_documentees],
-            "detectees": [_op_detectee(o) for o in D.operations_detectees]}
+            "detectees": sorted((_op_detectee(o) for o in D.operations_detectees), key=lambda x: x["date"], reverse=True)}
 
 
 @app.get("/api/operations/{oid}")
@@ -383,10 +438,12 @@ def _galerie(plateforme: str | None) -> list[dict]:
     out = []
     for r in m.itertuples():
         comptes = D.comptes_par_sha.get(r.sha, [r.account_id])
-        p = D.posts_par_id.loc[r.post_id] if r.post_id in D.posts_par_id.index else None
+        premier = D.premiere_publication(r.sha) or {"compte": r.account_id, "date": None}
         out.append({"id": r.media_id, "type": "video" if r.kind in ("video", "gif") else "image",
-                    "plateforme": r.platform, "n_comptes": len(comptes), "auteur": D.pseudo(r.account_id),
-                    "date": p["ts"].isoformat() if p is not None and pd.notna(p["ts"]) else None,
+                    "plateforme": r.platform, "n_comptes": len(comptes),
+                    # le compte affiché est le PREMIER à l'avoir publié (recette : carte et panneau se contredisaient)
+                    "auteur": D.pseudo(premier["compte"]), "auteur_plateforme": D.plateforme(premier["compte"]),
+                    "date": premier["date"],
                     "texte_lu": (D.texte_lu.get(r.media_id) or "")[:160] or None})
     out.sort(key=lambda x: (-x["n_comptes"], x["date"] or ""), reverse=False)
     # même vidéo réencodée (fichiers différents, même texte à l'écran) : une seule carte, la plus partagée
@@ -400,9 +457,13 @@ def _galerie(plateforme: str | None) -> list[dict]:
 
 
 @app.get("/api/preuves")
-def preuves(plateforme: str | None = None):
+def preuves(plateforme: str | None = None, q: str | None = None):
     _frais()
     g = _galerie(plateforme)
+    if q and q.strip():
+        # recherche d'un média imité (« BFM ») : texte lu à l'écran
+        t = q.strip().lower()
+        g = [x for x in g if t in (D.texte_lu.get(x["id"]) or "").lower()]
     return {"medias": g, "total": len(g), "references": D.references}
 
 
@@ -434,6 +495,22 @@ def media(mid: str, vignette: bool = False):
     p = D.fichier_media(mid, vignette)
     if not p:
         raise HTTPException(404, "média non téléchargé")
+    if vignette:
+        # miniature légère (480 px), gardée en cache : les originaux font jusqu'à plusieurs Mo (recette : vignettes
+        # grises pendant plus de 10 s)
+        if p.suffix.lower() in (".mp4", ".m3u8", ".webm", ".mov"):
+            raise HTTPException(404, "pas d'image clé pour cette vidéo")
+        cache = config.RACINE / "data" / "plateforme_cache" / "vignettes" / (mid.replace(":", "_").replace("/", "_") + ".jpg")
+        if not cache.exists():
+            try:
+                from PIL import Image
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                im = Image.open(p).convert("RGB")
+                im.thumbnail((480, 480))
+                im.save(cache, "JPEG", quality=82)
+            except Exception:
+                return FileResponse(p)
+        return FileResponse(cache, headers={"Cache-Control": "max-age=86400"})
     return FileResponse(p)
 
 
@@ -443,16 +520,20 @@ def recherche(q: str = ""):
     _frais()
     q2 = q.strip().lstrip("@").lower()
     if len(q2) < 2:
-        return {"comptes": [], "operations": []}
+        return {"comptes": [], "operations": [], "medias": []}
+    # médias imités (« BFM » → BFMTV) : mène à la galerie des preuves filtrée sur ce nom
+    medias = [m for m in D.medias_imites() if q2 in m["nom"].lower()][:3]
     comptes = []
     for c in D.comptes.values():
         st = D.compte_store(c["id"])
         if q2 in (c["pseudo"] or "").lower() or q2 in (_txt(st.get("display_name")) or "").lower():
             comptes.append(D.resume_compte(c["id"]))
     comptes.sort(key=lambda r: (not r["alerte"], r["pseudo"].lower()))
-    ops = [{"id": o["id"], "titre": o["cible"], "date": o["date"]} for o in D.operations_documentees
+    # opérations : avec un extrait du récit, pour distinguer deux opérations au même titre
+    ops = [{"id": o["id"], "titre": o["cible"], "date": o["date"], "extrait": (o["resume"] or "")[:90]}
+           for o in D.operations_documentees
            if q2 in (o["cible"] or "").lower() or q2 in (o["resume"] or "").lower()]
-    return {"comptes": comptes[:8], "operations": ops[:5]}
+    return {"comptes": comptes[:8], "operations": ops[:5], "medias": medias}
 
 
 # ------------------------------------------------------------------ IA
@@ -460,9 +541,43 @@ class Question(BaseModel):
     question: str
 
 
+EXEMPLES_IA = [
+    {"q": "Résume l'opération la plus récente", "sous": "à propos des opérations documentées"},
+    {"q": "Quels comptes relaient des vidéos aux couleurs de BFMTV ?", "sous": "à propos des preuves"},
+    {"q": "Quels comptes agissent en groupe, et pourquoi ?", "sous": "à propos du réseau"},
+]
+
+
 @app.get("/api/ia/etat")
 def ia_etat():
     return ia.disponible()
+
+
+@app.get("/api/ia/exemples")
+def ia_exemples():
+    _frais()
+    p = D.passage["nom"]
+    return {"exemples": [{**e, "prete": bool(base.reponse(ia.cle_question(e["q"]), p))} for e in EXEMPLES_IA]}
+
+
+def calculer_question(texte: str, analyste: str | None = None, delai: int | None = None, refaire: bool = False) -> dict:
+    """Réponse gardée si elle existe pour ce passage (instantané, utile en démo), sinon calculée par l'IA locale."""
+    passage = D.passage["nom"]
+    cle = ia.cle_question(texte)
+    if not refaire:
+        deja = base.reponse(cle, passage)
+        if deja:
+            return {**deja, "question": texte, "deja_calculee": True}
+    try:
+        r = ia.repondre(D, texte, delai)
+    except Exception as e:  # réponse illisible du modèle, etc.
+        return {"erreur": f"L'IA locale n'a pas pu répondre ({type(e).__name__}).", "question": texte}
+    if "erreur" in r:
+        return {**r, "question": texte}
+    r = {**r, "genere_le": base.maintenant()}
+    base.garder_reponse(cle, passage, r)
+    base.garder_question(analyste, texte, r)
+    return {**r, "question": texte}
 
 
 @app.post("/api/ia/question")
@@ -471,20 +586,11 @@ def ia_question(q: Question, x_analyste: str | None = Header(None)):
     texte = q.question.strip()[:500]
     if not texte:
         raise HTTPException(400, "question vide")
-    try:
-        r = ia.repondre(D, texte)
-    except Exception as e:  # serveur IA tombé ou trop lent
-        if "Timeout" in type(e).__name__:
-            return {"erreur": "L'IA locale met trop de temps à répondre : la carte graphique est sans doute occupée par "
-                              "le pipeline (lecture des vidéos). Réessayez quand elle sera libre."}
-        return {"erreur": f"L'IA locale n'a pas pu répondre ({type(e).__name__})."}
-    if "erreur" not in r:
-        base.garder_question(x_analyste, texte, r)
-    return {**r, "question": texte, "genere_le": base.maintenant()}
+    return calculer_question(texte, x_analyste)
 
 
 SYNTHESES = {
-    "passage": {"titre": "Résumé du dernier passage", "desc": "Ce qu'il faut retenir : alertes, raisons, médias imités, opérations."},
+    "passage": {"titre": "Résumé de la dernière analyse", "desc": "Ce qu'il faut retenir : alertes, raisons, médias imités, opérations."},
     "groupe": {"titre": "Explication d'un groupe de comptes", "desc": "Pourquoi des comptes agissent ensemble."},
     "video": {"titre": "Récit d'une vidéo", "desc": "Qui est accusé, de quoi, quel média est présenté comme source."},
 }
@@ -517,6 +623,10 @@ def ia_syntheses():
 @app.post("/api/ia/syntheses/{cle}")
 def ia_synthese(cle: str, refaire: bool = False):
     _frais()
+    return calculer_synthese(cle, refaire)
+
+
+def calculer_synthese(cle: str, refaire: bool = False, delai: int | None = None) -> dict:
     if cle not in SYNTHESES:
         raise HTTPException(404)
     passage = D.passage["nom"]
@@ -528,11 +638,11 @@ def ia_synthese(cle: str, refaire: bool = False):
         n, p, lec = v
         return {"titre": SYNTHESES[cle]["titre"], "sous": f"Publiée par @{p['pseudo']} le {(p['date'] or '')[:10]} · "
                                                        f"retrouvée chez {n} compte(s)",
-                "champs": [{"nom": "Qui est accusé", "valeur": lec.get("personne_visee") or "—"},
-                           {"nom": "Lien avec", "valeur": lec.get("lien_avec") or "—"},
-                           {"nom": "De quoi", "valeur": lec.get("accusation") or "—"},
-                           {"nom": "Média présenté comme source", "valeur": lec.get("media_presente_comme_source") or "—"}],
-                "phrases": [{"texte": lec.get("resume") or "", "sources": [1]}],
+                "champs": [{"nom": "Qui est accusé", "valeur": ia._v(lec.get("personne_visee")) or "—"},
+                           {"nom": "Lien avec", "valeur": ia._v(lec.get("lien_avec")) or "—"},
+                           {"nom": "De quoi", "valeur": ia._v(lec.get("accusation")) or "—"},
+                           {"nom": "Média présenté comme source", "valeur": ia._v(lec.get("media_presente_comme_source")) or "—"}],
+                "phrases": [{"texte": ia._v(lec.get("resume")) or "", "sources": [1]}],
                 "sources": [{"n": 1, "type": "Fiche compte", "titre": f"@{p['pseudo']}", "lien": f"/comptes/{p['compte']}",
                              "detail": (p["date"] or "")[:10]},
                             {"n": 2, "type": "Preuve", "titre": "La vidéo et ses comptes", "lien": f"/preuves?media={p['medias'][0]['id']}",
@@ -543,21 +653,21 @@ def ia_synthese(cle: str, refaire: bool = False):
         return deja
     if cle == "passage":
         faits = ia.faits_du_passage(D, base.suivis())
-        r = ia.synthese_ia(faits, "Résume ce qu'il faut retenir de ce passage pour l'équipe, en 4 phrases.")
-        sous = f"Passage du {D.passage['exporte_le'][:10]}"
+        r = ia.synthese_ia(faits, "Résume ce qu'il faut retenir de cette analyse pour l'équipe, en 4 phrases.", delai)
+        sous = f"Analyse du {D.passage['exporte_le'][:10]}"
     else:
         g = max(D.groupes.values(), key=lambda g: (g.get("n_alertes") or 0, g.get("n_comptes") or 0), default=None)
         if not g:
             return {"erreur": "Aucun groupe suspect dans ce passage."}
         membres = [c for c in D.comptes.values() if c.get("groupe") == g["groupe"]]
-        faits = [{"type": "Réseau", "titre": f"Groupe n° {g['groupe']}", "lien": "/reseau",
+        faits = [{"type": "Réseau", "titre": f"Groupe suspect {g['groupe'] + 1}", "lien": "/reseau",
                   "texte": f"Groupe de {g['n_comptes']} comptes ({g['comptes']}), {g['n_alertes']} en alerte. Liens : {g['pourquoi']}",
                   "detail": f"{g['n_comptes']} comptes"}]
         faits += [{"type": "Fiche compte", "titre": f"@{c['pseudo']}", "lien": f"/comptes/{c['id']}",
                    "texte": f"@{c['pseudo']} : " + "; ".join(f"{p['libelle']} ({p['preuve']})" for p in c["preuves"][:4]),
                    "detail": f"{len(c['preuves'])} raisons"} for c in membres[:8]]
         r = ia.synthese_ia(faits, "Explique simplement pourquoi ces comptes semblent agir ensemble, en 3 ou 4 phrases. "
-                                  "Termine par une hypothèse prudente, à confirmer par un analyste.")
+                                  "Termine par une hypothèse prudente, à confirmer par un analyste.", delai)
         sous = f"Groupe de {g['n_comptes']} comptes"
     if "erreur" in r:
         return r

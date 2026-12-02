@@ -39,24 +39,38 @@ CREATE TABLE IF NOT EXISTS avis (id INTEGER PRIMARY KEY AUTOINCREMENT, compte_id
 CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, compte_id TEXT, analyste TEXT,
     action TEXT NOT NULL, detail TEXT, le TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS syntheses (cle TEXT PRIMARY KEY, passage TEXT, contenu TEXT NOT NULL, le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reponses (cle TEXT NOT NULL, passage TEXT NOT NULL, contenu TEXT NOT NULL, le TEXT NOT NULL,
+    PRIMARY KEY (cle, passage));
 CREATE TABLE IF NOT EXISTS questions (id INTEGER PRIMARY KEY AUTOINCREMENT, analyste TEXT, question TEXT,
     reponse TEXT, le TEXT NOT NULL);
 """)
 _cx.commit()
+_cx.close()
+
+# Une connexion PAR FIL : le serveur traite plusieurs requêtes à la fois, et une connexion partagée mélangeait les
+# lignes lues (recette du 2 déc. : erreur 500 « tuple index out of range » sur /api/session).
+_local = threading.local()
+
+
+def _c() -> sqlite3.Connection:
+    cx = getattr(_local, "cx", None)
+    if cx is None:
+        cx = _local.cx = connexion()
+    return cx
 
 
 def _ecrire(sql: str, args: tuple = ()) -> None:
     with _verrou:
-        _cx.execute(sql, args)
-        _cx.commit()
+        _c().execute(sql, args)
+        _c().commit()
 
 
 def suivis() -> dict[str, dict]:
-    return {r["compte_id"]: dict(r) for r in _cx.execute("SELECT * FROM suivi")}
+    return {r["compte_id"]: dict(r) for r in _c().execute("SELECT * FROM suivi")}
 
 
 def suivi(cid: str) -> dict:
-    r = _cx.execute("SELECT * FROM suivi WHERE compte_id=?", (cid,)).fetchone()
+    r = _c().execute("SELECT * FROM suivi WHERE compte_id=?", (cid,)).fetchone()
     return dict(r) if r else {"compte_id": cid, "statut": "nouveau", "assigne": None, "maj": None}
 
 
@@ -78,7 +92,7 @@ def assigner(cid: str, analyste: str | None, par: str | None) -> dict:
 
 
 def avis_de(cid: str) -> list[dict]:
-    return [dict(r) for r in _cx.execute("SELECT * FROM avis WHERE compte_id=? ORDER BY le", (cid,))]
+    return [dict(r) for r in _c().execute("SELECT * FROM avis WHERE compte_id=? ORDER BY le", (cid,))]
 
 
 def donner_avis(cid: str, analyste: str, verdict: str, commentaire: str | None, passage: str) -> dict:
@@ -104,12 +118,23 @@ def donner_avis(cid: str, analyste: str, verdict: str, commentaire: str | None, 
 
 
 def synthese(cle: str, passage: str) -> dict | None:
-    r = _cx.execute("SELECT * FROM syntheses WHERE cle=? AND passage=?", (cle, passage)).fetchone()
+    r = _c().execute("SELECT * FROM syntheses WHERE cle=? AND passage=?", (cle, passage)).fetchone()
     return {**json.loads(r["contenu"]), "le": r["le"]} if r else None
 
 
 def garder_synthese(cle: str, passage: str, contenu: dict) -> None:
     _ecrire("INSERT OR REPLACE INTO syntheses (cle, passage, contenu, le) VALUES (?,?,?,?)",
+            (cle, passage, json.dumps(contenu, ensure_ascii=False), maintenant()))
+
+
+def reponse(cle: str, passage: str) -> dict | None:
+    """Réponse de l'IA déjà calculée pour cette question et ce passage."""
+    r = _c().execute("SELECT * FROM reponses WHERE cle=? AND passage=?", (cle, passage)).fetchone()
+    return json.loads(r["contenu"]) if r else None
+
+
+def garder_reponse(cle: str, passage: str, contenu: dict) -> None:
+    _ecrire("INSERT OR REPLACE INTO reponses (cle, passage, contenu, le) VALUES (?,?,?,?)",
             (cle, passage, json.dumps(contenu, ensure_ascii=False), maintenant()))
 
 

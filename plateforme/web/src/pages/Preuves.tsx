@@ -9,7 +9,7 @@ import { arobase, date, dateHeure, nomPlateforme } from "../lib/format";
 import type { CompteResume, LectureIA } from "../lib/types";
 import { BadgePlateforme, Chargement, Erreur, MentionIA, Page, Panneau, Segmente, TitrePage } from "../components/ui";
 
-interface MediaGalerie { id: string; type: "video" | "image"; plateforme: string; n_comptes: number; auteur: string; date: string | null; texte_lu: string | null }
+interface MediaGalerie { id: string; type: "video" | "image"; plateforme: string; n_comptes: number; auteur: string; auteur_plateforme?: string; date: string | null; texte_lu: string | null }
 interface Reference { fichier: string; source: string; date: string; operation: string; contenu: string }
 interface DetailMedia {
   id: string; type: "video" | "image"; n_comptes: number; texte_lu: string | null; voix: string | null; texte_post: string | null;
@@ -61,10 +61,11 @@ function Detail({ id, onFermer }: { id: string; onFermer: () => void }) {
                 );
                 return p.compte.retenu
                   ? <Link key={p.compte.id} to={lienCompte(p.compte.id)} className="flex items-center gap-3 border-b border-grille px-4 py-3 !text-texte no-underline last:border-b-0 hover:bg-survol">{contenu}</Link>
-                  : <a key={p.compte.id} href={p.post} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-b border-grille px-4 py-3 !text-texte no-underline last:border-b-0 hover:bg-survol">{contenu}</a>;
+                  : <a key={p.compte.id} href={p.post} target="_blank" rel="noreferrer" title="Compte sans fiche : s'ouvre sur la plateforme d'origine, dans un nouvel onglet"
+                      className="flex items-center gap-3 border-b border-grille px-4 py-3 !text-texte no-underline last:border-b-0 hover:bg-survol">{contenu}<span aria-hidden className="text-discret">↗</span></a>;
               })}
             </div>
-            <p className="m-0 text-[13px] text-discret">« Même fichier » = empreinte identique, octet pour octet. Les comptes sans fiche ouvrent la publication d'origine.</p>
+            <p className="m-0 text-[13px] text-discret">Ces comptes ont publié exactement le même fichier. Les comptes marqués ↗ n'ont pas de fiche : le lien ouvre leur publication sur la plateforme d'origine.</p>
           </div>
         </>
       )}
@@ -77,10 +78,11 @@ export default function Preuves() {
   const [params, setParams] = useSearchParams();
   const [vue, setVue] = useState<"medias" | "experts">("medias");
   const ouvert = params.get("media");
+  const filtre = params.get("q") ?? "";
   const { data, error, isLoading } = useQuery({
-    queryKey: ["preuves", plateforme], queryFn: () => api.get<{ medias: MediaGalerie[]; total: number; references: Reference[] }>(`/api/preuves?plateforme=${plateforme}`),
+    queryKey: ["preuves", plateforme, filtre], queryFn: () => api.get<{ medias: MediaGalerie[]; total: number; references: Reference[] }>(`/api/preuves?plateforme=${plateforme}&q=${encodeURIComponent(filtre)}`),
   });
-  const ouvrir = (id: string | null) => setParams(id ? { media: id } : {});
+  const ouvrir = (id: string | null) => setParams({ ...(filtre ? { q: filtre } : {}), ...(id ? { media: id } : {}) });
   return (
     <Page>
       <TitrePage titre="Preuves"
@@ -91,7 +93,12 @@ export default function Preuves() {
       {error && <Erreur erreur={error} />}
       {data && vue === "medias" && (
         <>
-          <div className="text-sm text-second">{data.total} média{data.total > 1 ? "s" : ""} distinct{data.total > 1 ? "s" : ""} · {plateforme === "toutes" ? "toutes les plateformes" : `plateforme ${nomPlateforme(plateforme)}`} · les plus partagés d'abord</div>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-second">
+            {data.total} média{data.total > 1 ? "s" : ""} distinct{data.total > 1 ? "s" : ""} · {plateforme === "toutes" ? "toutes les plateformes" : `plateforme ${nomPlateforme(plateforme)}`} · les plus partagés d'abord
+            {filtre && <span className="inline-flex items-center gap-2 rounded-full bg-accent-clair px-3 py-0.5 font-medium text-accent">
+              texte lu à l'écran contenant « {filtre} »
+              <button aria-label="Retirer le filtre" onClick={() => setParams({})} className="cursor-pointer border-0 bg-transparent p-0 text-accent">×</button></span>}
+          </div>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
             {data.medias.map((m) => (
               <button key={m.id} onClick={() => ouvrir(m.id)}
@@ -102,10 +109,10 @@ export default function Preuves() {
                 </span>
                 <span className="flex flex-col gap-2 px-3.5 pt-3 pb-3.5">
                   <span className="line-clamp-2 text-sm leading-5 font-semibold">
-                    {m.type === "video" ? "Vidéo" : "Image"}{m.texte_lu ? ` · « ${m.texte_lu.split(" · ")[0].slice(0, 70)} »` : ` · ${arobase(m.auteur, m.plateforme)}`}
+                    {m.type === "video" ? "Vidéo" : "Image"}{m.texte_lu ? ` · « ${m.texte_lu.split(" · ")[0].slice(0, 70)} »` : ""}
                   </span>
                   <span className="flex items-center gap-2 text-[13px] text-second">
-                    <BadgePlateforme plateforme={m.plateforme} petit />publiée par {m.n_comptes} compte{m.n_comptes > 1 ? "s" : ""}
+                    <BadgePlateforme plateforme={m.plateforme} petit />{m.n_comptes > 1 ? `${m.n_comptes} comptes, d'abord ` : "par "}{arobase(m.auteur, m.auteur_plateforme ?? m.plateforme)}
                   </span>
                 </span>
               </button>

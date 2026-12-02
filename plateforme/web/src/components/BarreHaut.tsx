@@ -5,7 +5,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, lienCompte } from "../lib/api";
 import { useCtx } from "../lib/contexte";
-import { arobase, date, initiales, nomPlateforme } from "../lib/format";
+import { arobase, date, dateHeure, initiales, nombre, nomPlateforme } from "../lib/format";
 import type { CompteResume } from "../lib/types";
 import { Chevron, cn, Segmente } from "./ui";
 
@@ -33,7 +33,7 @@ function Recherche() {
   const boite = useRef<HTMLDivElement>(null);
   const { data } = useQuery({
     queryKey: ["recherche", q],
-    queryFn: () => api.get<{ comptes: CompteResume[]; operations: { id: string; titre: string; date: string }[] }>(
+    queryFn: () => api.get<{ comptes: CompteResume[]; operations: { id: string; titre: string; date: string; extrait: string }[]; medias: { nom: string; n: number }[] }>(
       `/api/recherche?q=${encodeURIComponent(q)}`),
     enabled: q.trim().length >= 2,
   });
@@ -43,14 +43,14 @@ function Recherche() {
     return () => document.removeEventListener("mousedown", f);
   }, []);
   const aller = (chemin: string) => { setOuvert(false); setQ(""); nav(chemin); };
-  const resultats = data && (data.comptes.length + data.operations.length > 0);
+  const resultats = data && (data.comptes.length + data.operations.length + data.medias.length > 0);
   return (
     <div ref={boite} className="relative">
       <label className="flex h-9 w-[220px] items-center gap-2 rounded-md border border-bord-fort bg-surface px-2.5 text-discret focus-within:border-accent focus-within:shadow-[0_0_0_3px_#E7F1F4]">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
         </svg>
-        <span className="sr-only">Rechercher un compte ou une opération</span>
+        <span className="sr-only">Rechercher un compte, un média imité ou une opération</span>
         <input type="search" placeholder="Rechercher…" value={q}
           onChange={(e) => { setQ(e.target.value); setOuvert(true); }}
           onFocus={() => setOuvert(true)}
@@ -62,7 +62,14 @@ function Recherche() {
       </label>
       {ouvert && q.trim().length >= 2 && (
         <div className="absolute top-11 right-0 z-30 w-[340px] rounded-lg border border-bord bg-surface p-1 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
-          {!resultats && <div className="px-3 py-3 text-sm text-second">Aucun compte ni opération pour « {q} ».</div>}
+          {!resultats && <div className="px-3 py-3 text-sm text-second">Aucun compte, média imité ni opération pour « {q} ».</div>}
+          {data?.medias.map((m) => (
+            <button key={m.nom} onClick={() => aller(`/preuves?q=${encodeURIComponent(q.trim())}`)}
+              className="flex w-full cursor-pointer flex-col rounded-md border-0 bg-transparent px-3 py-2 text-left hover:bg-survol">
+              <span className="truncate text-sm font-semibold text-texte">{m.nom}</span>
+              <span className="text-[13px] text-discret">Média imité · {m.n} vidéo{m.n > 1 ? "s" : ""} à ses couleurs · voir les preuves</span>
+            </button>
+          ))}
           {data?.comptes.map((c) => (
             <button key={c.id} onClick={() => aller(lienCompte(c.id))}
               className="flex w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 py-2 text-left hover:bg-survol">
@@ -77,7 +84,7 @@ function Recherche() {
             <button key={o.id} onClick={() => aller(`/operations/${o.id}`)}
               className="flex w-full cursor-pointer flex-col rounded-md border-0 bg-transparent px-3 py-2 text-left hover:bg-survol">
               <span className="truncate text-sm font-medium text-texte">{o.titre}</span>
-              <span className="text-[13px] text-discret">Opération · {date(o.date)}</span>
+              <span className="line-clamp-2 text-[13px] text-discret">Opération du {date(o.date)} · {o.extrait}</span>
             </button>
           ))}
         </div>
@@ -114,11 +121,34 @@ function Profil() {
             </Menu.Item>
           ))}
           <div className="border-t border-grille px-3 pt-2 pb-1.5 text-xs leading-5 text-discret">
-            Équipe définie dans plateforme/api/equipe.json
+            Le profil Lecteur consulte sans rien modifier.
           </div>
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
+  );
+}
+
+export function BandeauDonnees() {
+  const { passageChange, recharger, session } = useCtx();
+  if (!passageChange || !session) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-bord bg-[#FDF1DC] px-8 py-2.5 text-sm text-[#7A4B00]">
+      Les données ont été mises à jour pendant votre session ({session.passage.libelle ?? "nouvelle analyse"}, {dateHeure(session.passage.exporte_le)}).
+      <button onClick={recharger} className="cursor-pointer rounded-md border border-[#E8C98F] bg-white px-3 py-1 text-[13px] font-medium text-[#7A4B00]">Afficher les nouvelles données</button>
+    </div>
+  );
+}
+
+export function PiedDePage() {
+  const { session } = useCtx();
+  if (!session) return null;
+  const p = session.passage;
+  return (
+    <footer className="mx-auto max-w-[1600px] px-8 pb-8 text-[13px] text-discret" title={`Passage : ${p.nom}`}>
+      Données de l'analyse du {dateHeure(p.exporte_le)} (heure de Paris) · {nombre(p.comptes_analyses)} comptes examinés ·
+      indices pour l'analyste, pas des verdicts.
+    </footer>
   );
 }
 

@@ -240,7 +240,7 @@ export function Panneau({ ouvert, onFermer, titre, sous, largeur = 440, children
               </button>
             </Dialog.Close>
           </div>
-          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 py-5 [&>*]:shrink-0">{children}</div>
           {pied && <div className="flex justify-end gap-2 border-t border-bord px-6 py-4">{pied}</div>}
         </Dialog.Content>
       </Dialog.Portal>

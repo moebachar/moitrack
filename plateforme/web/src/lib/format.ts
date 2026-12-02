@@ -10,32 +10,43 @@ export const nombre = (n?: number | null) =>
 
 export const deux = (n: number) => String(n).padStart(2, "0");
 
+// Toutes les heures sont affichées à l'heure de PARIS, quel que soit le fuseau de l'ordinateur (recette du 2 déc. :
+// « 18:26 » affiché alors qu'il était 16:28 à Paris).
+const FUSEAU = "Europe/Paris";
+const PARTIES = new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+
+function paris(iso: string): { a: number; m: number; j: number; h: string; mn: string } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const p: Record<string, string> = {};
+  for (const x of PARTIES.formatToParts(d)) p[x.type] = x.value;
+  return { a: +p.year, m: +p.month - 1, j: +p.day, h: deux(+p.hour % 24), mn: p.minute };
+}
+
 export function date(iso?: string | null, avecAnnee = true): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getDate()} ${MOIS[d.getMonth()]}${avecAnnee ? " " + d.getFullYear() : ""}`;
+  const d = paris(iso);
+  if (!d) return iso;
+  return `${d.j} ${MOIS[d.m]}${avecAnnee ? " " + d.a : ""}`;
 }
 
 export function dateHeure(iso?: string | null): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${date(iso)} à ${deux(d.getHours())}:${deux(d.getMinutes())}`;
+  const d = paris(iso);
+  if (!d) return iso;
+  return `${date(iso)} à ${d.h}:${d.mn}`;
 }
 
-// « Auj., 06:12 », « Hier, 18:40 », sinon « 28 nov. »
+// « Auj., 06:12 », « Hier, 18:40 », sinon « 28 nov. » (jours comptés à l'heure de Paris)
 export function relatif(iso?: string | null): string {
   if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const auj = new Date();
-  const j = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const ecart = Math.round((j(auj) - j(d)) / 86400000);
-  const h = `${deux(d.getHours())}:${deux(d.getMinutes())}`;
-  if (ecart === 0) return `Auj., ${h}`;
-  if (ecart === 1) return `Hier, ${h}`;
-  return date(iso, d.getFullYear() !== auj.getFullYear());
+  const d = paris(iso);
+  const n = paris(new Date().toISOString());
+  if (!d || !n) return iso;
+  const ecart = Math.round((Date.UTC(n.a, n.m, n.j) - Date.UTC(d.a, d.m, d.j)) / 86400000);
+  if (ecart === 0) return `Auj., ${d.h}:${d.mn}`;
+  if (ecart === 1) return `Hier, ${d.h}:${d.mn}`;
+  return date(iso, d.a !== n.a);
 }
 
 export const jourCourt = (iso: string) => {
