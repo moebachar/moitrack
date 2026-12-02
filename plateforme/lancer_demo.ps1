@@ -2,7 +2,7 @@
 # le visiteur). Les visiteurs du lien saisissent le code d'accès, puis consultent en lecture seule.
 # Les données restent sur cette machine ; le lien fonctionne tant que cette fenêtre reste ouverte.
 #
-#   powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code "code-du-jury" -Domaine "xxxx.ngrok-free.app"
+#   powershell -ExecutionPolicy Bypass -File plateforme\lancer_demo.ps1 -Code 'code-du-jury' -Domaine 'xxxx.ngrok-free.app'
 #
 # Prérequis, une seule fois (voir plateforme/README.md) : compte ngrok gratuit, ngrok.exe dans tools\ngrok\,
 #   tools\ngrok\ngrok.exe config add-authtoken <jeton>
@@ -24,6 +24,8 @@ if (-not (Test-Path $ng)) { throw "ngrok introuvable : voir la marche à suivre 
 $occupe = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($occupe) { throw "Le port $Port est déjà utilisé : arrêtez le serveur en cours, puis relancez ce script." }
 $env:MOITRACK_CODE_ACCES = $Code
+Write-Host ("Code d'acces pris en compte : [" + $Code + "]  (" + $Code.Length + " caracteres ; majuscules indifferentes)") -ForegroundColor Yellow
+Write-Host "Astuce : mettez le code entre apostrophes ('...') : entre guillemets doubles, un `$ est remplace par PowerShell." -ForegroundColor Yellow
 $serveur = Start-Process -FilePath (Join-Path $racine ".venv\Scripts\python.exe") -WorkingDirectory $racine -PassThru -WindowStyle Minimized `
   -ArgumentList "-m", "uvicorn", "plateforme.api.main:app", "--host", "127.0.0.1", "--port", "$Port"
 Write-Host "Serveur en cours de demarrage (environ 40 s)..."

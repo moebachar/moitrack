@@ -96,7 +96,9 @@ def installer(app) -> None:
         code, suite = str(form.get("code", "")), str(form.get("suite", "/"))
         if not suite.startswith("/") or suite.startswith("//"):
             suite = "/"
-        if not CODE or not hmac.compare_digest(code.strip(), CODE):
+        # tolérant : majuscules/minuscules, espaces et guillemets autour du code ignorés
+        propre = lambda x: x.strip().strip("\"'").strip().casefold()
+        if not CODE or not hmac.compare_digest(propre(code).encode(), propre(CODE).encode()):
             return page_acces(suite, erreur=True)
         r = RedirectResponse(suite, status_code=303)
         r.set_cookie(COOKIE, _jeton(), httponly=True, secure=True, samesite="lax", max_age=7 * 86400)
