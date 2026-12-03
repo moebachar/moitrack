@@ -9,7 +9,6 @@ import { api, lienCompte } from "../lib/api";
 import { useCtx } from "../lib/contexte";
 import { arobase, date, dateHeure, nombre, nomPlateforme } from "../lib/format";
 import type { CompteResume } from "../lib/types";
-import { Logo } from "./Pictos";
 import { cn, IconeFermer, IconeInfo } from "./ui";
 
 const PAGES = [
@@ -161,12 +160,10 @@ export function BarreHaut() {
   return (
     <header className="relative z-20 bg-surface shadow-[0_1px_0_#DDDDDD,0_6px_14px_rgba(0,0,18,0.06)]">
       <div className="mx-auto flex max-w-[1248px] flex-wrap items-center gap-x-8 gap-y-4 px-4 py-4 sm:px-6">
-        <Link to="/" aria-label="moitrack, retour à l'accueil" className="flex min-w-0 items-center gap-3 !text-texte no-underline sm:gap-4">
-          <Logo />
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[22px] leading-7 font-bold tracking-[-0.01em]">moitrack</span>
-            <span className="hidden text-sm leading-[22px] text-second sm:block">Repérer les campagnes de désinformation documentées</span>
-          </span>
+        <Link to="/" title="Retour à l'accueil" className="flex min-w-0 items-center gap-4 !text-texte no-underline sm:gap-6">
+          {/* logo NOXI fourni (couleurs et formes inchangées) : 40 px de haut, largeur automatique */}
+          <img src="/noxi-logo-couleur.svg" alt="NOXI" className="block h-10 w-auto shrink-0" />
+          <span className="hidden border-l border-bord pl-4 text-sm leading-[22px] text-second sm:block sm:pl-6">Repérer les campagnes de désinformation documentées</span>
         </Link>
         <button aria-expanded={menu} aria-controls="menu-mobile" onClick={() => setMenu(true)}
           className="ml-auto inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent px-2 py-2 text-base font-medium text-accent lg:hidden">
@@ -235,9 +232,9 @@ export function PiedDePage() {
   return (
     <footer className="mt-16 border-t-2 border-accent bg-surface">
       <div className="mx-auto flex max-w-[1248px] flex-wrap items-start gap-x-12 gap-y-6 px-4 py-8 sm:px-6">
-        <div className="flex items-center gap-4"><Logo /><span className="text-xl font-bold">moitrack</span></div>
+        <img src="/noxi-logo-couleur.svg" alt="NOXI" className="block h-10 w-auto" />
         <p className="m-0 min-w-0 flex-[1_1_420px] text-sm leading-6 text-second">
-          moitrack aide une équipe d'analystes à repérer, sur X, Telegram, Bluesky et Tumblr, les comptes d'une campagne de
+          NOXI aide une équipe d'analystes à repérer, sur X, Telegram, Bluesky et Tumblr, les comptes d'une campagne de
           désinformation déjà documentée. L'outil propose des indices, chacun avec sa preuve et sa source ; les analystes décident.
         </p>
       </div>

@@ -691,7 +691,8 @@ if config.WEB_DIST.exists():
     def interface(chemin: str):
         if chemin.startswith("api/"):
             raise HTTPException(404)
-        f = config.WEB_DIST / chemin
-        if chemin and f.is_file():
+        f = (config.WEB_DIST / chemin).resolve()
+        # jamais en dehors du dossier de l'interface (chemins du type « ../ »)
+        if chemin and f.is_file() and f.is_relative_to(config.WEB_DIST.resolve()):
             return FileResponse(f)
         return FileResponse(config.WEB_DIST / "index.html")

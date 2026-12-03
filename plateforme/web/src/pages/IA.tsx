@@ -226,7 +226,7 @@ export default function IA() {
           <div className="mt-2 flex flex-col gap-2 border border-bord bg-surface px-[18px] py-4">
             <div className="text-sm font-semibold">Comment l'IA répond</div>
             <ul className="m-0 flex list-disc flex-col gap-1 pl-[18px] text-sm leading-[22px] text-second">
-              <li>Elle cherche seulement dans les données de moitrack.</li>
+              <li>Elle cherche seulement dans les données de NOXI.</li>
               <li>Chaque phrase renvoie à une source ; un renvoi inventé est retiré automatiquement.</li>
               <li>Elle peut se tromper : vérifiez avant de décider.</li>
             </ul>

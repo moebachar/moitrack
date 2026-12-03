@@ -46,7 +46,7 @@ def lecture_seule() -> bool:
 
 
 PAGE = """<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>moitrack — accès</title><style>
+<title>NOXI — accès</title><link rel="icon" type="image/svg+xml" href="/noxi-icone-couleur.svg"><style>
 body{{margin:0;font-family:"Public Sans",Arial,sans-serif;color:#161616;background:#F4F5FD}}
 main{{max-width:440px;margin:12vh auto 0;padding:32px 28px;background:#fff;border:1px solid #DDDDDD;box-shadow:inset 0 -4px 0 #1F2D8F}}
 h1{{margin:0 0 8px;font-size:28px}} p{{margin:0 0 20px;color:#3A3A3A;line-height:1.5}}
@@ -56,7 +56,7 @@ box-shadow:inset 0 -2px 0 #3A3A3A;font:inherit;font-size:17px}} input:focus{{out
 button{{margin-top:20px;width:100%;min-height:44px;border:0;background:#1F2D8F;color:#fff;font:inherit;font-size:16px;font-weight:500;cursor:pointer}}
 button:hover{{background:#161F66}} .err{{margin:12px 0 0;color:#A33A00;font-weight:700}} .logo{{display:flex;align-items:center;gap:12px;margin-bottom:24px;font-size:22px;font-weight:700}}
 </style></head><body><main>
-<div class="logo"><svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" fill="#1F2D8F"/><path d="M7 18l5-6 4 4 5-7" fill="none" stroke="#fff" stroke-width="2"/><circle cx="21" cy="9" r="2" fill="#fff"/></svg>moitrack</div>
+<div class="logo"><img src="/noxi-logo-couleur.svg" alt="NOXI" style="height:40px;width:auto;display:block"></div>
 <h1>Accès à la démonstration</h1>
 <p>Saisissez le code d'accès qui vous a été communiqué. La consultation se fait en lecture seule.</p>
 <form method="post" action="/acces"><label for="code">Code d'accès</label>
@@ -77,7 +77,8 @@ def installer(app) -> None:
         ext = externe(request)
         EXTERNE.set(ext)
         chemin = request.url.path
-        if ext and chemin != "/acces":
+        # la page de code et les fichiers du logo NOXI restent visibles avant la saisie du code
+        if ext and chemin != "/acces" and not (chemin.startswith("/noxi-") and chemin.endswith(".svg")):
             if not CODE:
                 return JSONResponse({"detail": "Accès public désactivé (aucun code d'accès configuré)."}, status_code=403)
             if not hmac.compare_digest(request.cookies.get(COOKIE, ""), _jeton()):
