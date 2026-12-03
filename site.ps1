@@ -1,11 +1,12 @@
 ﻿# Relancer le site moitrack en une commande (depuis X:\moi_track) :
 #
 #   .\site.ps1            site pour l'équipe, sur cette machine : http://localhost:8600
-#   .\site.ps1 -Public    + lien public pour le jury (ngrok, code d'accès, lecture seule)
-#   .\site.ps1 -Public -Changer    changer le code ou le domaine mémorisés
+#   .\site.ps1 -Public    + lien public pour le jury (ngrok, lecture seule) : un lien et un QR code, toujours les
+#                          mêmes, qui ouvrent la plateforme sans code à taper (plateforme\qr_jury.png)
+#   .\site.ps1 -Public -Changer    nouvelle clé : l'ancien lien et l'ancien QR ne marchent plus
 #
 # Arrête d'abord le serveur de la plateforme s'il tourne déjà. Ctrl+C dans cette fenêtre arrête tout.
-# Le code et le domaine du lien public sont mémorisés dans plateforme\demo.local (hors de git).
+# La clé et le domaine sont gardés dans plateforme\demo.local, le QR dans plateforme\qr_jury.png (hors de git).
 param([switch]$Public, [switch]$Changer, [int]$Port = 8600)
 $ErrorActionPreference = "Stop"
 $racine = $PSScriptRoot
@@ -32,16 +33,12 @@ if (-not (Test-Path (Join-Path $racine "plateforme\web\dist\index.html"))) {
   Push-Location (Join-Path $racine "plateforme\web"); npm install --no-audit --no-fund; npm run build; Pop-Location
 }
 
-# 3. lien public : code et domaine mémorisés (demandés la première fois)
-$conf = Join-Path $racine "plateforme\demo.local"
+# 3. lien public : clé et QR code créés une seule fois (plateforme\qr_jury.py), puis toujours les mêmes
 if ($Public) {
-  if ($Changer -or -not (Test-Path $conf)) {
-    $code = Read-Host "Code d'acces pour le jury (8 caracteres minimum)"
-    $dom = Read-Host "Domaine ngrok (ex. xxxx.ngrok-free.dev)"
-    @{ code = $code.Trim(); domaine = ($dom.Trim() -replace '^https?://', '').TrimEnd('/') } | ConvertTo-Json | Set-Content -Encoding utf8 $conf
-  }
-  $d = Get-Content $conf -Raw | ConvertFrom-Json
-  if ($d.code.Length -lt 8) { throw "Code trop court : relancez avec  .\site.ps1 -Public -Changer" }
+  $qrArgs = @((Join-Path $racine "plateforme\qr_jury.py"))
+  if ($Changer) { $qrArgs += "--nouveau" }
+  $d = (& $python @qrArgs) | ConvertFrom-Json
+  if (-not $d.lien) { throw "Impossible de preparer le lien du jury (plateforme\qr_jury.py)." }
   $ng = Join-Path $racine "tools\ngrok\ngrok.exe"
   if (-not (Test-Path $ng)) { throw "ngrok introuvable dans tools\ngrok (voir plateforme\README.md)" }
   $env:MOITRACK_CODE_ACCES = $d.code
@@ -63,7 +60,8 @@ Write-Host ""
 Write-Host "Site pour l'equipe : http://localhost:$Port" -ForegroundColor Green
 try {
   if ($Public) {
-    Write-Host "Lien jury : https://$($d.domaine)   Code : $($d.code)" -ForegroundColor Green
+    Write-Host "Lien jury (sans code a taper) : $($d.lien)" -ForegroundColor Green
+    Write-Host "QR code du jury (toujours le meme) : $($d.qr)" -ForegroundColor Green
     Write-Host "(premiere visite : cliquer « Visit Site » sur la page ngrok). Ctrl+C pour tout arreter." -ForegroundColor Cyan
     & $ng http "$Port" "--url=https://$($d.domaine)"
   } else {

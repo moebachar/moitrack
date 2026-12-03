@@ -7,9 +7,14 @@ Design : Claude Design (système de design v2, thème clair). Conception : `docs
 
 ```powershell
 .\site.ps1             # site pour l'équipe : http://localhost:8600
-.\site.ps1 -Public     # + lien jury (ngrok, code d'accès, lecture seule) ; code et domaine demandés la 1re fois
-.\site.ps1 -Public -Changer   # changer le code ou le domaine mémorisés (plateforme\demo.local, hors de git)
+.\site.ps1 -Public     # + lien jury (ngrok, lecture seule) : un lien et un QR code, toujours les mêmes,
+                       #   qui ouvrent la plateforme sans code à taper (plateforme\qr_jury.png)
+.\site.ps1 -Public -Changer   # nouvelle clé : l'ancien lien et l'ancien QR ne marchent plus
 ```
+
+Le QR code contient le lien et la clé d'accès (`?cle=…`) : en le scannant, le jury entre directement en lecture
+seule, la clé disparaît de l'adresse et le navigateur s'en souvient 30 jours. Clé, lien et QR sont créés une fois
+par `plateforme\qr_jury.py` et gardés hors de git (`demo.local`, `qr_jury.png/.svg`).
 
 Le script arrête d'abord le serveur s'il tourne déjà ; Ctrl+C arrête tout.
 

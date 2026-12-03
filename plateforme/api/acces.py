@@ -71,6 +71,12 @@ def page_acces(suite: str = "/", erreur: bool = False) -> HTMLResponse:
                         status_code=401 if erreur else 200)
 
 
+def bon_code(code: str) -> bool:
+    """Tolérant : majuscules/minuscules, espaces et guillemets autour du code ignorés."""
+    propre = lambda x: x.strip().strip("\"'").strip().casefold()
+    return bool(CODE) and hmac.compare_digest(propre(code).encode(), propre(CODE).encode())
+
+
 def installer(app) -> None:
     @app.middleware("http")
     async def controle(request: Request, suivant):
@@ -81,6 +87,14 @@ def installer(app) -> None:
         if ext and chemin != "/acces" and not (chemin.startswith("/noxi-") and chemin.endswith(".svg")):
             if not CODE:
                 return JSONResponse({"detail": "Accès public désactivé (aucun code d'accès configuré)."}, status_code=403)
+            # lien magique (QR code du jury) : ?cle=<code> ouvre l'accès sans rien taper, puis la clé disparaît de l'adresse
+            cle = request.query_params.get("cle")
+            if cle is not None and not chemin.startswith("/api/"):
+                if bon_code(cle):
+                    r = RedirectResponse(chemin, status_code=303)
+                    r.set_cookie(COOKIE, _jeton(), httponly=True, secure=True, samesite="lax", max_age=30 * 86400)
+                    return r
+                return page_acces(chemin, erreur=True)
             if not hmac.compare_digest(request.cookies.get(COOKIE, ""), _jeton()):
                 if chemin.startswith("/api/"):
                     return JSONResponse({"detail": "Code d'accès requis."}, status_code=401)
@@ -97,10 +111,8 @@ def installer(app) -> None:
         code, suite = str(form.get("code", "")), str(form.get("suite", "/"))
         if not suite.startswith("/") or suite.startswith("//"):
             suite = "/"
-        # tolérant : majuscules/minuscules, espaces et guillemets autour du code ignorés
-        propre = lambda x: x.strip().strip("\"'").strip().casefold()
-        if not CODE or not hmac.compare_digest(propre(code).encode(), propre(CODE).encode()):
+        if not bon_code(code):
             return page_acces(suite, erreur=True)
         r = RedirectResponse(suite, status_code=303)
-        r.set_cookie(COOKIE, _jeton(), httponly=True, secure=True, samesite="lax", max_age=7 * 86400)
+        r.set_cookie(COOKIE, _jeton(), httponly=True, secure=True, samesite="lax", max_age=30 * 86400)
         return r
