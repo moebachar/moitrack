@@ -3,7 +3,17 @@
 Interface des analystes : Accueil · Alertes · fiche compte · Opérations · Réseau · Preuves · IA.
 Design : Claude Design (système de design v2, thème clair). Conception : `docs/`.
 
-## Lancer (une seule commande, un seul port)
+## Le plus simple : `site.ps1` (à la racine du projet)
+
+```powershell
+.\site.ps1             # site pour l'équipe : http://localhost:8600
+.\site.ps1 -Public     # + lien jury (ngrok, code d'accès, lecture seule) ; code et domaine demandés la 1re fois
+.\site.ps1 -Public -Changer   # changer le code ou le domaine mémorisés (plateforme\demo.local, hors de git)
+```
+
+Le script arrête d'abord le serveur s'il tourne déjà ; Ctrl+C arrête tout.
+
+## Lancer à la main (une seule commande, un seul port)
 
 ```powershell
 cd X:\moi_track
